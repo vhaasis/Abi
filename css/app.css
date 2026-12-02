@@ -140,3 +140,9 @@ details.bperow summary::-webkit-details-marker { display: none; }
 .katex-display { overflow-x: auto; overflow-y: hidden; }
 .np-table{border-collapse:collapse;font-size:.85rem;display:block;overflow-x:auto;max-width:100%}
 .np-table th,.np-table td{border:1px solid var(--line,#ddd);padding:.2rem .4rem;text-align:center}
+.sg-pick{border:1px solid var(--line);border-radius:10px;padding:.5rem .75rem;margin:.75rem 0;display:flex;flex-wrap:wrap;gap:.4rem 1.2rem}
+.sg-pick legend{font-size:.85rem;color:var(--muted);padding:0 .3rem}
+.sg-pick label{display:flex;align-items:center;gap:.4rem;cursor:pointer}
+.bad-txt{color:var(--bad)}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:.2rem 0}
+.prompt .katex,.intro .katex,.sol .katex{max-width:100%}

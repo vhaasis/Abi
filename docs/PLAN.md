@@ -97,11 +97,14 @@ Regeln:
 
 ## 5. Ausbaustufen
 
-1. **MVP (dieser Stand): Analysis**
+1. **MVP: Analysis** (erledigt)
    - IQB-Teil-A-Aufgaben (eA, 2022–2025) und nachgerechnete KI-Übungen
    - alle sechs Funktionen in Grundform
-   - Simulation „Teil A – Analysis“
-2. Analysis Teil B: IQB-WTR-Aufgaben mit 30-BE-Struktur, Abbildungen aus den Original-PDFs
-3. Lineare Algebra (inkl. Abgleich Matrix-Inhalte) und Stochastik, IQB-Aufgaben mit BW-Abgleich (z. B. Hypothesentests als „passt nicht“ markiert)
+2. **Stochastik und Lineare Algebra, Teil A** (dieser Stand)
+   - IQB-Teil-A-Aufgaben ohne Abbildung: 7 Stochastik, 11 AG/LA (A1 = Matrizen, A2 = Analytische Geometrie)
+   - BW-Abgleich: Ebenenscharen „passt teilweise“ (nicht ausdrücklich in BPE 16); Populations-/Produktionsmatrizen der A1-Variante nicht übernommen (nur gemeinsame Matrix-Inhalte prüfungsrelevant)
+   - KI-Übungen zu allen Kompetenzen von BPE 7, 16, 17, 18 und M; Konfidenzintervalle (BPE 17.11) bewusst ausgelassen, weil der Bildungsplan kein Rechenverfahren festlegt
+   - Simulation Teil A mit wählbaren Sachgebieten
+3. Teil B (WTR) für alle Sachgebiete, Aufgaben mit Abbildungen aus den Original-PDFs
 4. Import deiner PDFs (Schulaufgaben, BW-Abiture): Felder aus dem PDF übernehmen und vor Aufnahme nachrechnen
 5. Volle Prüfungssimulation: 300 min, Teil A mit Wahl (2×A5 oder PLA) und hartem 110-min-Schnitt, Teil B 70 BE

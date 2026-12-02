@@ -168,11 +168,48 @@ export function checkAnswer(check, input) {
         return mine.every((v, k) => close(v, ref[k], check.tol ?? 1e-6)) ? { status: "richtig", msg: "Alle Werte stimmen." } : { status: "falsch", msg: "Mindestens ein Wert stimmt nicht." };
       }
       case "point": {
+        const refs = check.alts || [check.value];
+        const n = refs[0].length;
         const parts = normalize(input).replace(/^[a-z]\s*/i, "").replace(/[()]/g, "").split(/[|;]/).map(t => t.trim()).filter(Boolean);
-        if (parts.length !== 2) return { status: "unlesbar", msg: "Punkt bitte als (x|y) eingeben, z. B. (1|0)." };
-        const [px, py] = parts.map(t => compile(t)());
-        const [rx, ry] = check.value.map(t => compile(t)());
-        return close(px, rx, 1e-6) && close(py, ry, 1e-6) ? { status: "richtig", msg: "Punkt stimmt." } : { status: "falsch", msg: "Der Punkt stimmt nicht." };
+        if (parts.length !== n) return { status: "unlesbar", msg: n === 2 ? "Punkt bitte als (x|y) eingeben, z. B. (1|0)." : "Punkt bitte als (x|y|z) eingeben, z. B. (1|0|2)." };
+        const P = parts.map(t => compile(t)());
+        const hit = refs.some(r => r.every((t, k) => close(P[k], compile(t)(), 1e-6)));
+        return hit ? { status: "richtig", msg: "Punkt stimmt." } : { status: "falsch", msg: "Der Punkt stimmt nicht." };
+      }
+      case "points": { // mehrere Punkte in fester Reihenfolge, z. B. C und D; alts = mögliche Lösungen
+        const pts = tuples(input);
+        const refs = check.alts || [check.value];
+        if (pts.length !== refs[0].length) return { status: "unlesbar", msg: `Bitte ${refs[0].length} Punkte angeben, z. B. C(1|2|3), D(4|5|6).` };
+        const hit = refs.some(r => r.every((pt, k) => pt.length === pts[k].length && pt.every((t, j) => close(pts[k][j], compile(t)(), 1e-6))));
+        return hit ? { status: "richtig", msg: "Alle Punkte stimmen." } : { status: "falsch", msg: "Mindestens ein Punkt stimmt nicht." };
+      }
+      case "line": { // Gerade: Stützpunkt + Richtungsvektor, Vergleich als Punktmenge
+        const tp = tuples(input);
+        if (tp.length !== 2 || tp.some(v => v.length !== 3)) return { status: "unlesbar", msg: "Gerade bitte als (x|y|z) + t(a|b|c) eingeben." };
+        const [P, u] = tp, Q = check.point.map(t => compile(t)()), v = check.dir.map(t => compile(t)());
+        const ok = norm(u) > 1e-9 && parallel(u, v) && (norm(sub(P, Q)) < 1e-9 || parallel(sub(P, Q), v));
+        return ok ? { status: "richtig", msg: "Die Gerade stimmt (gleiche Punktmenge)." } : { status: "falsch", msg: "Das ist nicht die gesuchte Gerade." };
+      }
+      case "collinear": { // Vektor bis auf Vielfaches (≠ 0)
+        const tp = tuples(input);
+        const v = check.value.map(t => compile(t)());
+        if (tp.length !== 1 || tp[0].length !== v.length) return { status: "unlesbar", msg: "Vektor bitte als (a|b) bzw. (a|b|c) eingeben." };
+        return norm(tp[0]) > 1e-9 && parallel(tp[0], v) ? { status: "richtig", msg: "Richtung stimmt (jedes Vielfache ≠ 0 ist richtig)." } : { status: "falsch", msg: "Die Richtung stimmt nicht." };
+      }
+      case "plane": { // Koordinatenform; gleich, wenn Koeffizienten proportional
+        const mine = planeCoeffs(input), ref = planeCoeffs(check.value);
+        if (!mine) return { status: "unlesbar", msg: "Ebene bitte als Koordinatengleichung eingeben, z. B. 3x1 + 4x3 = 40." };
+        return parallel(mine, ref) ? { status: "richtig", msg: "Die Ebenengleichung stimmt." } : { status: "falsch", msg: "Die Ebenengleichung stimmt nicht." };
+      }
+      case "tuple": { // mehrere benannte Werte, z. B. a=2; b=1
+        const names = check.names;
+        const items = normalize(input).split(/;|\n/).map(t => t.trim()).filter(Boolean);
+        if (items.length !== names.length) return { status: "unlesbar", msg: `Bitte ${names.length} Werte mit Semikolon trennen: ${names.join("; ")}.` };
+        const named = items.every(t => /^[a-z]\w*\s*=/i.test(t));
+        const val = {};
+        items.forEach((t, k) => { if (named) { const [nm, rhs] = t.split("="); val[nm.trim().toLowerCase()] = compile(rhs)(); } else val[names[k].toLowerCase()] = compile(t)(); });
+        const good = names.every((nm, k) => close(val[nm.toLowerCase()], compile(check.value[k])(), check.tol ?? 1e-6));
+        return good ? { status: "richtig", msg: "Alle Werte stimmen." } : { status: "falsch", msg: "Mindestens ein Wert stimmt nicht." };
       }
       case "choice":
         return input === check.value ? { status: "richtig", msg: "Richtige Auswahl." } : { status: "falsch", msg: "Falsche Auswahl." };
@@ -183,6 +220,34 @@ export function checkAnswer(check, input) {
   return { status: "nicht_pruefbar", msg: "" };
 }
 
+// (1|2|3) bzw. (1;2;3) → [[1,2,3]] – alle Klammergruppen der Eingabe
+function tuples(input) {
+  const s = normalize(input);
+  return [...s.matchAll(/\(([^()]*[|;][^()]*)\)/g)].map(m => m[1].split(/[|;]/).map(t => compile(t.trim())()));
+}
+const sub = (a, b) => a.map((x, i) => x - b[i]);
+const norm = (a) => Math.hypot(...a);
+function parallel(a, b) { // a = λ·b mit λ ≠ 0
+  const na = norm(a), nb = norm(b);
+  if (na < 1e-12 || nb < 1e-12) return false;
+  const dot = a.reduce((s, x, i) => s + x * b[i], 0);
+  return Math.abs(Math.abs(dot) - na * nb) <= 1e-7 * na * nb;
+}
+// Koordinatengleichung → [a, b, c, d] mit a·x1 + b·x2 + c·x3 − d = 0 (x, y, z ebenfalls erlaubt)
+function planeCoeffs(src) {
+  let s = normalize(src).toLowerCase().replace(/^[a-z]\s*:/, "").replace(/x\s*_?\s*1/g, "x").replace(/x\s*_?\s*2/g, "y").replace(/x\s*_?\s*3/g, "z");
+  if (!s.includes("=")) return null;
+  const [l, r] = s.split("=");
+  try {
+    const f = compile(l, ["x", "y", "z"]), g = compile(r, ["x", "y", "z"]);
+    const h = (x, y, z) => f({ x, y, z }) - g({ x, y, z });
+    const d0 = h(0, 0, 0), a = h(1, 0, 0) - d0, b = h(0, 1, 0) - d0, c = h(0, 0, 1) - d0;
+    if (Math.abs(h(1.7, -2.3, 0.9) - (a * 1.7 - b * 2.3 + c * 0.9 + d0)) > 1e-7) return null; // nicht linear
+    if (Math.hypot(a, b, c) < 1e-12) return null;
+    return [a, b, c, -d0];
+  } catch { return null; }
+}
+
 const fmt = (v) => (Number.isFinite(v) ? (Math.round(v * 1e4) / 1e4).toString().replace(".", ",") : "?");
 
 export function inputHint(check) {
@@ -191,7 +256,12 @@ export function inputHint(check) {
     case "expr": return `Term in ${(check.vars || ["x"]).join(", ")}, z. B. 6x^2-4x+1`;
     case "antideriv": return "Stammfunktion F(x), z. B. x^4-0,5e^(2x)+ln(x)";
     case "set": return "Werte mit Semikolon trennen, z. B. -1; 2";
-    case "point": return "Punkt als (x|y), z. B. (1|0)";
+    case "point": return (check.alts?.[0] || check.value).length === 3 ? "Punkt als (x|y|z), z. B. (1|0|2)" : "Punkt als (x|y), z. B. (1|0)";
+    case "points": return "Punkte als C(x|y|z), D(x|y|z)";
+    case "line": return "Gerade als (x|y|z) + t(a|b|c)";
+    case "collinear": return check.value.length === 3 ? "Vektor als (a|b|c)" : "Vektor als (a|b)";
+    case "plane": return "Koordinatenform, z. B. 3x1 + 4x3 = 40";
+    case "tuple": return check.names.map(n => n + " = …").join("; ");
     default: return "";
   }
 }

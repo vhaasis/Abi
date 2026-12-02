@@ -1,8 +1,8 @@
 // Offline-Cache (App-Shell). Bei Änderungen VERSION erhöhen.
-const VERSION = "abi27-v2";
+const VERSION = "abi27-v3";
 const SHELL = [
   "./", "index.html", "css/app.css", "manifest.webmanifest",
-  "js/app.js", "js/store.js", "js/check.js", "js/plan.js", "js/feedback.js", "js/grading.js",
+  "js/app.js", "js/store.js", "js/check.js", "js/plan.js", "js/feedback.js", "js/grading.js", "data/tasks/index.js", "data/tasks/common.js", "data/tasks/stochastik.js", "data/tasks/linalg.js",
   "data/curriculum.js", "data/tasks/analysis.js",
   "vendor/katex/katex.min.css", "vendor/katex/katex.min.js", "vendor/katex/auto-render.min.js",
   "assets/icon.svg", "assets/icon-192.png", "assets/iqb/2025_eA_A_Analysis_1_2_abb.png",

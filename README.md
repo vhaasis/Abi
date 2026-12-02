@@ -12,11 +12,11 @@ python3 -m http.server 8000   # dann http://localhost:8000 öffnen
 
 Es gibt keinen Build-Schritt. Zum Veröffentlichen genügt ein beliebiger statischer Hoster, zum Beispiel GitHub Pages.
 
-## Stand: Ausbaustufe 1 (Analysis)
+## Stand: Ausbaustufe 2 (Analysis, Stochastik, Lineare Algebra – Teil A)
 
-- **Diagnosetest:** 12 Items, automatisch ausgewertet, ergibt einen Startwert pro BPE
+- **Diagnosetest:** 20 Items aus allen drei Sachgebieten, automatisch ausgewertet, ergibt einen Startwert pro BPE
 - **Üben nach Thema:** Sachgebiet → BPE → Aufgabe, mit gestuften Tipps. Die Lösung lässt sich erst nach allen Tipps oder nach dem Abgeben ansehen.
-- **Prüfungssimulation „Teil A – Analysis“:** Timer im Prüfungstakt (110 min / 30 BE), Auswertung nach Raster in BE
+- **Prüfungssimulation Teil A:** Sachgebiete wählbar und gemischt, Timer im Prüfungstakt (110 min / 30 BE), Auswertung nach Raster in BE und Notenpunkte nach Lehrerfreund-Schlüssel
 - **Eingabe als Text oder Foto:**
   - Endergebnis wird automatisch geprüft
   - Selbstbewertung des Rechenwegs nach Raster
@@ -26,8 +26,9 @@ Es gibt keinen Build-Schritt. Zum Veröffentlichen genügt ein beliebiger statis
 
 ## Aufgaben und Quellen
 
-- 7 echte IQB-Aufgaben (Pool 2022–2025, Teil A, erhöhtes Niveau). Aufgabentext und Erwartungshorizont sind wörtlich übernommen.
-- 15 KI-Übungen, sichtbar als **KI-Übung** markiert
+- 25 echte IQB-Aufgaben (Pool 2022–2025, Teil A, erhöhtes Niveau): 7 Analysis, 7 Stochastik, 11 AG/LA. Aufgabentext und Erwartungshorizont sind wörtlich übernommen. Bisher nur Aufgaben ohne Abbildung (außer Analysis 2025 1.2).
+- 33 KI-Übungen (15 Analysis, 8 Stochastik, 10 Lineare Algebra), sichtbar als **KI-Übung** markiert
+- Automatische Prüfung auch für 3D-Punkte, Geraden (als Punktmenge), Ebenen (Koordinatenform bis auf Vielfaches) und Wertelisten wie Matrixeinträge
 - Jede Aufgabe speichert Quelle, Jahr, Teil, BPE, BE, Lösung und den BW-Abgleich.
 
 ## Prüfungen

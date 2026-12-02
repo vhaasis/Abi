@@ -30,7 +30,7 @@ require("fs").mkdirSync(OUT, { recursive: true });
     await page.fill("#d-final", "4");
     await page.click("#d-check");
     await page.waitForTimeout(900);
-    for (let i = 0; i < 11; i++) { await page.click("#d-skip"); await page.waitForTimeout(50); }
+    for (let i = 0; i < 40 && !(await page.locator("text=Ergebnis Diagnosetest").count()); i++) { await page.click("#d-skip"); await page.waitForTimeout(50); }
     await page.waitForSelector("text=Ergebnis Diagnosetest");
     expect((await page.textContent("main")).includes("2 / "), `${name}: Diagnose-Ergebnis zählt richtige BE`);
     await page.screenshot({ path: `${OUT}/${name}-2-diagnose.png`, fullPage: true });
@@ -58,6 +58,26 @@ require("fs").mkdirSync(OUT, { recursive: true });
     await page.fill("#p-a-final", "y = x - 2"); await page.click("#p-a-submit");
     expect((await page.textContent("#p-a-fb")).includes("Endergebnis richtig"), `${name}: KI-Übung Auto-Check richtig`);
 
+    // Stochastik (IQB) richtig
+    await page.goto(B + "#/aufgabe/iqb-2024-eA-A-sto-2-1");
+    await page.waitForSelector(".katex");
+    expect((await page.textContent("h1")).includes("Stochastik 2.1"), `${name}: Titel IQB Stochastik`);
+    await page.fill("#p-a-final", "w = 21"); await page.click("#p-a-submit");
+    expect((await page.textContent("#p-a-fb")).includes("Endergebnis richtig"), `${name}: Stochastik Auto-Check richtig`);
+    // Lineare Algebra: Ebene, 3D-Punkt, Gerade
+    await page.goto(B + "#/aufgabe/iqb-2022-eA-A-la-a2-1-2");
+    await page.waitForSelector(".katex");
+    expect((await page.textContent("h1")).includes("AG/LA (A2) 1.2"), `${name}: Titel IQB AG/LA`);
+    await page.fill("#p-a-final", "3x1 + 4x3 = 40"); await page.click("#p-a-submit");
+    expect((await page.textContent("#p-a-fb")).includes("Endergebnis richtig"), `${name}: Ebenengleichung (Vielfaches) erkannt`);
+    await page.fill("#p-b-final", "R(-2|2|-1)"); await page.click("#p-b-submit");
+    expect((await page.textContent("#p-b-fb")).includes("Endergebnis richtig"), `${name}: 3D-Punkt erkannt`);
+    await page.goto(B + "#/aufgabe/ki-la-lgs-unendlich");
+    await page.waitForSelector(".badge.ki");
+    await page.fill("#p-a-final", "(2|0|1) + t(3|-2|-1)"); await page.click("#p-a-submit");
+    expect((await page.textContent("#p-a-fb")).includes("Endergebnis richtig"), `${name}: Lösungsmenge als Gerade erkannt`);
+    await page.screenshot({ path: `${OUT}/${name}-3b-linalg.png`, fullPage: true });
+
     // Fehlerprotokoll: Fehler in 1 Tag geplant; Zeit vorstellen -> fällig
     await page.goto(B + "#/wiederholen");
     expect((await page.textContent("main")).includes("Geplant (1)"), `${name}: Wiederholung geplant (nach 1 Tag)`);
@@ -71,8 +91,10 @@ require("fs").mkdirSync(OUT, { recursive: true });
     const st = await page.evaluate(() => JSON.parse(localStorage.abi27).errors[0]);
     expect(st.stage === 1 && st.due > Date.now(), `${name}: Wiederholung bestanden → Stufe 2 (3-Tage-Termin)`);
 
-    // Simulation kurz
+    // Simulation kurz, nur Stochastik + Lineare Algebra
     await page.goto(B + "#/simulation");
+    await page.uncheck(".sg-pick input[value='analysis']");
+    await page.screenshot({ path: `${OUT}/${name}-4a-simstart.png`, fullPage: true });
     await page.click("button[data-be='10']");
     await page.waitForSelector("#clock");
     await page.screenshot({ path: `${OUT}/${name}-4-simulation.png` });
@@ -91,10 +113,23 @@ require("fs").mkdirSync(OUT, { recursive: true });
     expect(weeks >= 20, `${name}: Lernplan mit ${weeks} Wochen bis 05.05.2027`);
     await page.screenshot({ path: `${OUT}/${name}-6-plan.png`, fullPage: false });
     await page.goto(B + "#/ueben"); await page.waitForSelector("text=Üben nach Thema");
+    expect(await page.locator("a[href='#/bpe/17']").count() === 1 && await page.locator("a[href='#/bpe/16']").count() === 1 && await page.locator("a[href='#/bpe/M']").count() === 1, `${name}: Stochastik, Geometrie und Matrizen sind übbar`);
     await page.screenshot({ path: `${OUT}/${name}-7-themen.png`, fullPage: false });
     // horizontales Scrollen?
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     expect(!overflow, `${name}: kein horizontales Scrollen`);
+    if (name === "laptop") {
+      // Alle Aufgaben öffnen: KaTeX ohne Fehler
+      const ids = await page.evaluate(async () => (await import("./data/tasks/index.js")).TASKS.map(t => t.id));
+      let bad = [];
+      for (const id of ids) {
+        await page.goto(B + "#/aufgabe/" + id);
+        await page.waitForSelector(".part");
+        await page.waitForTimeout(30);
+        if (await page.locator(".katex-error").count()) bad.push(id);
+      }
+      expect(bad.length === 0, `${name}: ${ids.length} Aufgaben ohne KaTeX-Fehler ${bad.join(", ")}`);
+    }
     await ctx.close();
   }
   await browser.close(); srv.kill();

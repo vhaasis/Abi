@@ -1,5 +1,5 @@
 import { BPE, SACHGEBIETE, EXAM, bpeById, kompetenzById } from "../data/curriculum.js";
-import { TASKS, DIAGNOSE } from "../data/tasks/analysis.js";
+import { TASKS, DIAGNOSE } from "../data/tasks/index.js";
 import * as S from "./store.js";
 import { checkAnswer, inputHint } from "./check.js";
 import { ERROR_TAGS, gradeWithClaude, resizeImage } from "./feedback.js";
@@ -45,9 +45,11 @@ function sourceBox(t) {
 }
 function taskTitle(t) {
   if (t.origin === "ki") return esc(t.title);
-  // "2024_M_erhoeht_A_Analysis_1_2" → "IQB 2024 · Teil A · Analysis 1.2"
-  const m = /^(\d{4})_M_\w+?_([AB])_([A-Za-z]+)_(.+)$/.exec(t.source.ref || "");
-  return m ? `IQB ${m[1]} · Teil ${m[2]} · ${m[3]} ${m[4].replace(/_/g, ".")}` : esc(t.source.ref || t.id);
+  // "2024_M_erhoeht_A_Analysis_1_2" → "IQB 2024 · Teil A · Analysis 1.2"; "AGLA(A2)" → "AG/LA (A2)"
+  const m = /^(\d{4})_M_[a-z]+_([AB])_([A-Za-z]+)(\(A\d\))?_(.+)$/.exec(t.source.ref || "");
+  if (!m) return esc(t.source.ref || t.id);
+  const name = m[3] === "AGLA" ? `AG/LA${m[4] ? " " + m[4] : ""}` : m[3];
+  return `IQB ${m[1]} · Teil ${m[2]} · ${name} ${m[5].replace(/_/g, ".")}`;
 }
 
 // ---------------------------------------------------------------- Router
@@ -81,7 +83,7 @@ function home() {
       const task = taskById[it.error.taskId];
       return `<li><a href="#/aufgabe/${task.id}?part=${it.error.partId}&review=${it.error.id}" class="row"><span class="pill rev">Wiederholen</span><span>${taskTitle(task)} – Teil ${it.error.partId}</span><span class="muted">Stufe ${it.error.stage + 1}/4</span></a></li>`;
     }
-    if (it.kind === "exam") return `<li><a href="#/simulation" class="row"><span class="pill exam">Simulation</span><span>Teil A – Analysis unter Zeitdruck</span></a></li>`;
+    if (it.kind === "exam") return `<li><a href="#/simulation" class="row"><span class="pill exam">Simulation</span><span>Teil A unter Zeitdruck</span></a></li>`;
     return `<li><a href="#/aufgabe/${it.task.id}" class="row"><span class="pill">Üben</span><span>${taskTitle(it.task)}</span>${originBadge(it.task)}</a></li>`;
   }).join("");
   render(`
@@ -89,7 +91,7 @@ function home() {
       <div><div class="big">${days > 0 ? days : 0}</div><div class="muted">Tage bis zur Prüfung<br>${new Date(st.settings.examDate + "T08:00:00").toLocaleDateString("de-DE", { weekday: "short" })}, ${fmtDate(st.settings.examDate)}</div></div>
       <div class="hero-txt"><h1>Mathe-Abi 2027 · eAN</h1><p>Wirtschaftsgymnasium BW · 300 min · 100 BE<br>Teil A ohne Hilfsmittel (max. 110 min), Teil B mit WTR</p></div>
     </section>
-    ${!st.diagnose ? `<a class="cta" href="#/diagnose">Diagnosetest starten (ca. 20 min) →<span>Zeigt, wo du in Analysis stehst, und stellt den Lernplan darauf ein.</span></a>` : ""}
+    ${!st.diagnose ? `<a class="cta" href="#/diagnose">Diagnosetest starten (ca. 35 min) →<span>Zeigt, wo du in Analysis, Stochastik und Lineare Algebra stehst, und stellt den Lernplan darauf ein.</span></a>` : ""}
     <section class="card"><h2>Heute${t.week ? ` · Woche ${t.week.week}: ${esc(t.week.phase)}` : ""}</h2>
       ${t.week ? `<p class="muted">Schwerpunkt: ${t.week.focus.map(b => `BPE ${b.id} ${esc(b.title)}${AVAILABLE.has(b.id) ? "" : " <em>(Aufgaben folgen)</em>"}`).join(" · ")}</p>` : ""}
       <ul class="list">${items || "<li class='muted'>Nichts fällig – such dir ein Thema unter „Üben“ aus.</li>"}</ul>
@@ -99,7 +101,7 @@ function home() {
       <a class="tile" href="#/simulation"><b>Simulation</b><span>mit Timer und BE-Bewertung</span></a>
       <a class="tile" href="#/wiederholen"><b>Fehlerprotokoll</b><span>${S.openErrors().length} offen · ${S.dueErrors().length} fällig</span></a>
     </section>
-    <p class="muted small">Ausbaustufe 1: Analysis. Lineare Algebra und Stochastik folgen. <a href="#/quellen">Grundlagen &amp; Quellen</a></p>
+    <p class="muted small">Ausbaustufe 2: Analysis, Stochastik, Lineare Algebra (Teil A). <a href="#/quellen">Grundlagen &amp; Quellen</a></p>
   `);
 }
 
@@ -348,20 +350,33 @@ function examStart(sub) {
   if (exam && !exam.finished && sub !== "neu") return examRun();
   exam = null;
   const iqb = TASKS.filter(t => t.origin === "iqb" && t.teil === "A");
-  const beSum = iqb.reduce((s, t) => s + t.parts.reduce((a, p) => a + p.be, 0), 0);
+  const SG = [["analysis", "Analysis"], ["stochastik", "Stochastik"], ["linalg", "Lin. Algebra / Geometrie"]];
+  const beOf = (t) => t.parts.reduce((a, p) => a + p.be, 0);
   render(`<h1>Prüfungssimulation</h1>
-    <section class="card"><h2>Teil A – Analysis (ohne Hilfsmittel)</h2>
+    <section class="card"><h2>Teil A (ohne Hilfsmittel)</h2>
       <p>Echte IQB-Aufgaben (erhöhtes Niveau). Die Zeit richtet sich nach dem Prüfungstakt: Teil A hat 30 BE in höchstens 110 min, das sind ${MIN_PER_BE.toFixed(1).replace(".", ",")} min pro BE. Während der Simulation gibt es keine Tipps. Am Ende bewertest du jede Teilaufgabe nach Erwartungshorizont und Raster.</p>
-      <div class="actions"><button class="btn primary" data-be="10">Kurz · ca. 10 BE · ${Math.round(10 * MIN_PER_BE)} min</button><button class="btn primary" data-be="20">Standard · ca. 20 BE · ${Math.round(20 * MIN_PER_BE)} min</button><button class="btn" data-be="${beSum}">Alle ${iqb.length} Aufgaben · ${beSum} BE · ${Math.round(beSum * MIN_PER_BE)} min</button></div>
+      <fieldset class="sg-pick"><legend>Sachgebiete</legend>${SG.map(([id, name]) => `<label><input type="checkbox" value="${id}" checked> ${name} <span class="muted small">(${iqb.filter(t => t.sachgebiet === id).length} Aufg.)</span></label>`).join("")}</fieldset>
+      <div class="actions"><button class="btn primary" data-be="10">Kurz · ca. 10 BE · ${Math.round(10 * MIN_PER_BE)} min</button><button class="btn primary" data-be="20">Standard · ca. 20 BE · ${Math.round(20 * MIN_PER_BE)} min</button><button class="btn primary" data-be="30">Wie Teil A · ca. 30 BE · 110 min</button></div>
+      <p class="small bad-txt" id="sg-warn" hidden>Bitte mindestens ein Sachgebiet wählen.</p>
     </section>
     <section class="card muted"><h2>Volle Prüfung (300 min, 100 BE)</h2><p>Teil A mit Pflichtaufgaben 1–4 und der Wahl „2 von 4 Aufgaben 5“ oder „PLA“, dazu Teil B (Analysis 30, Stochastik 20, Lineare Algebra 20 BE). Kommt mit den nächsten Ausbaustufen.</p></section>
     ${pastExams()}`);
   $$("[data-be]").forEach(b => b.onclick = () => {
     const target = +b.dataset.be;
-    const pool = iqb.slice().sort(() => Math.random() - 0.5);
-    const pick = []; let s = 0;
-    for (const t of pool) { const be = t.parts.reduce((a, p) => a + p.be, 0); if (s + be <= target + 2) { pick.push(t); s += be; } if (s >= target) break; }
-    exam = { tasks: pick.map(t => t.id), beMax: s, limitMin: Math.round(s * MIN_PER_BE), started: Date.now(), answers: {}, finished: false, grading: false };
+    const chosen = $$(".sg-pick input:checked").map(i => i.value);
+    $("#sg-warn").hidden = chosen.length > 0;
+    if (!chosen.length) return;
+    // abwechselnd aus den gewählten Sachgebieten ziehen, damit eine gemischte Simulation entsteht
+    const pools = chosen.map(sg => iqb.filter(t => t.sachgebiet === sg).sort(() => Math.random() - 0.5));
+    const pick = []; let s = 0, k = 0, stuck = 0;
+    while (s < target && stuck < pools.length) {
+      const pool = pools[k++ % pools.length];
+      const i = pool.findIndex(t => s + beOf(t) <= target + 2);
+      if (i < 0) { stuck++; continue; }
+      stuck = 0; pick.push(pool[i]); s += beOf(pool[i]); pool.splice(i, 1);
+    }
+    if (!pick.length) return;
+    exam = { tasks: pick.map(t => t.id), beMax: s, limitMin: Math.min(EXAM.teilAMaxMinutes, Math.round(s * MIN_PER_BE)), started: Date.now(), answers: {}, finished: false, grading: false };
     examRun();
   });
 }
@@ -492,7 +507,9 @@ function sources() {
       <li>Termin: Mittwoch, 05.05.2027</li></ul>
       <p class="note">Abgrenzung Matrizen: Prüfungsrelevant sind nur die gemeinsamen Inhalte von 19.1, 20.1 und 21.1: Schreibweise, Einheits- und Diagonalmatrix, Rechenoperationen, Invertieren. Die WG-Themen Produktionsprozesse und Verflechtungsmatrizen (19.2/19.3) gehören laut Wortlaut nicht dazu.</p></section>
     <section class="card"><h2>Dokumente</h2><ul>${src}<li><a href="https://www.iqb.hu-berlin.de/de/schule/aufgaben/sekii/abiturpruefungsaufgaben-mathematik/" target="_blank" rel="noopener">IQB: Abiturprüfungsaufgaben Mathematik</a></li></ul></section>
-    <section class="card"><h2>Aufgaben in dieser Version</h2><p>${n.iqb} echte IQB-Aufgaben (Teil A, erhöhtes Niveau, 2022–2025) und ${n.ki} KI-Übungen. Alle Lösungen sind mit sympy nachgerechnet (<code>tools/verify_tasks.py</code>).</p>
+    <section class="card"><h2>Aufgaben in dieser Version</h2>
+      <table class="tbl"><tr><th></th><th>IQB</th><th>KI-Übung</th></tr>${[["analysis", "Analysis"], ["stochastik", "Stochastik"], ["linalg", "Lin. Algebra / Geometrie"]].map(([id, name]) => `<tr><td>${name}</td><td>${TASKS.filter(t => t.sachgebiet === id && t.origin === "iqb").length}</td><td>${TASKS.filter(t => t.sachgebiet === id && t.origin === "ki").length}</td></tr>`).join("")}</table>
+      <p>${n.iqb} echte IQB-Aufgaben (Teil A, erhöhtes Niveau, 2022–2025) und ${n.ki} KI-Übungen. Alle Lösungen sind mit sympy nachgerechnet (<code>tools/verify_tasks.py</code>). Aus dem IQB-Pool sind bisher nur Aufgaben ohne Abbildung übernommen. Bei AG/LA steht „(A1)“ für die IQB-Variante mit Matrizen und „(A2)“ für die Variante Analytische Geometrie.</p>
       <p><span class="badge ki">KI-Übung</span> = selbst erstellt, keine Abituraufgabe. <span class="badge iqb">IQB-Pool</span> = wörtlich aus dem IQB-PDF, Lösung = Erwartungshorizont. Tipps und Raster bei IQB-Aufgaben sind KI-ergänzt.</p>
       <p><span class="badge fit-no">passt NICHT zu BW</span> markiert IQB-Aufgaben mit Inhalten außerhalb des BW-Prüfungsstoffs, z. B. Hypothesentests, partielle Integration oder CAS.</p></section>
     <section class="card"><h2>Notenschlüssel (100 BE)</h2>
