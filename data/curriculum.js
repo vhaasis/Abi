@@ -32,9 +32,10 @@ export const SACHGEBIETE = [
   { id: "linalg", name: "Lineare Algebra / Analytische Geometrie" },
   { id: "stochastik", name: "Stochastik" },
   { id: "prozess", name: "Prozessbezogen (alle Sachgebiete)" },
+  { id: "wahl", name: "Wahlgebiete (BPE 22)" },
 ];
 
-// relevant: true = Prüfungsstoff Abitur 2027 eAN
+// relevant: true = Prüfungsstoff Abitur 2027 eAN; zusatz = im Bildungsplan, aber nicht KM-Prüfungsstoff 2027
 export const BPE = [
   // ---------- Eingangsklasse ----------
   { id: "1", sg: "analysis", title: "Vertiefung der Mathematik aus Sekundarstufe I", zrw: 15, relevant: true, k: [
@@ -149,21 +150,34 @@ export const BPE = [
     { id: "M.2", t: "Addition, skalare Multiplikation, Matrix·Vektor, Matrizenmultiplikation" },
     { id: "M.3", t: "Invertieren von Matrizen" },
   ]},
-  // Nicht prüfungsrelevant (zur Abgrenzung, z. B. für IQB-Abgleich):
-  { id: "19", sg: "linalg", title: "WG: Produktionsprozesse durch Matrizen (außer gemeinsamen Inhalten)", zrw: 25, relevant: false, k: [
-    { id: "19.1x", t: "Matrizengleichungen im Kontext ein-/zweistufiger Produktionsprozesse (nur in 19.1, nicht gemeinsam)" },
-    { id: "19.2", t: "Verflechtungsdiagramme, Tabellen, Matrizen" },
-    { id: "19.3", t: "Verflechtungsmatrizen, Produktions-/Rohstoffvektor, Erlös, Kosten, Gewinn" },
+  // ---------- Zusatzthemen: im Bildungsplan, aber laut KM „Anforderungen Abitur 2027“ NICHT Prüfungsstoff
+  // (Prüfungsstoff sind nur die gemeinsamen Inhalte von 19.1/20.1/21.1 → BPE "M").
+  // zusatz: "profil" = profilspezifische Matrizen-BPE, "wahl" = Wahlgebiete BPE 22.
+  { id: "19", sg: "linalg", title: "WG: Produktionsprozesse durch Matrizen", zrw: 25, relevant: false, zusatz: "profil", profil: "WG", k: [
+    { id: "19.1", t: "Matrizengleichungen im Kontext ein- und zweistufiger Produktionsprozesse lösen, z. B. A·z = r; kv = kR·C + kZ·B + kE (Rechenoperationen: siehe BPE M)" },
+    { id: "19.2", t: "Ein- und zweistufige Produktionsprozesse mit Verflechtungsdiagramm, Tabelle, Matrix beschreiben; Zahlenwerte deuten" },
+    { id: "19.3", t: "Verflechtungsmatrizen (RZ, ZE, RE) verknüpfen; Produktions- und Rohstoffvektor; Erlös, Kosten, Gewinn" },
   ]},
-  { id: "20", sg: "linalg", title: "TG: Abbildungen mit Matrizen (außer gemeinsamen Inhalten)", zrw: 25, relevant: false, k: [
-    { id: "20.2", t: "Affine Abbildungen in der Ebene" }, { id: "20.3", t: "Verkettung von Abbildungen" },
+  { id: "20", sg: "linalg", title: "TG: Abbildungen mit Matrizen", zrw: 25, relevant: false, zusatz: "profil", profil: "TG", k: [
+    { id: "20.2", t: "Elementare Abbildungen in der Ebene (Verschiebung, Spiegelung an Achsen, Streckung, Drehung um den Ursprung); x′ = A·x + c; Bildpunkt, Bildgerade" },
+    { id: "20.3", t: "Verkettung elementarer Abbildungen (z. B. Spiegelung an achsenparalleler Gerade, Drehung um beliebigen Punkt, Drehstreckung)" },
   ]},
-  { id: "21", sg: "linalg", title: "Austausch-/Populationsprozesse (außer gemeinsamen Inhalten)", zrw: 25, relevant: false, k: [
-    { id: "21.1x", t: "Potenzieren von Matrizen (nur in 21.1, nicht gemeinsam)" },
-    { id: "21.2", t: "Übergangsprozesse" }, { id: "21.3", t: "Stochastische Matrizen, Fixvektor, Grenzmatrix" }, { id: "21.4", t: "Populationsmatrizen, Zyklen" },
+  { id: "21", sg: "linalg", title: "AG, BTG, EG, SGG: Austausch- und Populationsprozesse", zrw: 25, relevant: false, zusatz: "profil", profil: "AG/BTG/EG/SGG", k: [
+    { id: "21.1", t: "Potenzieren von Matrizen (übrige Rechenoperationen: siehe BPE M)" },
+    { id: "21.2", t: "Übergangsprozesse mit Text, Diagramm, Tabelle, Matrix beschreiben" },
+    { id: "21.3", t: "Stochastische Matrizen, Verteilungsvektor, Stabilitätsvektor (Fixvektor), Grenzmatrix, absorbierender Zustand" },
+    { id: "21.4", t: "Populationsentwicklung: Vermehrungs-/Überlebensraten, Startpopulation, Zyklus und Zykluslänge, zyklisches Wachstum/Abnahme" },
   ]},
-  { id: "22", sg: "analysis", title: "Wahlgebiete (nicht Prüfungsstoff)", zrw: 20, relevant: false, k: [
-    { id: "22.1", t: "u. a. Quotientenregel als eigene Regel, partielle Integration, uneigentliche Integrale, Folgen/Reihen, komplexe Zahlen, Hypothesentests, Leontief, Splines" },
+  { id: "22", sg: "wahl", title: "Wahlgebiete", zrw: 20, relevant: false, zusatz: "wahl", k: [
+    // Der Bildungsplan fasst alles unter BPE 22.1 zusammen; die Unterteilung a–h dient nur der Übersicht.
+    { id: "22.a", t: "Vertiefung Differenzial-/Integralrechnung: Quotientenregel, Stetigkeit und Differenzierbarkeit, partielle Integration, Mittelwert, uneigentliche Integrale" },
+    { id: "22.b", t: "Folgen und Reihen: Monotonie, Beschränktheit, Grenzwert; arithmetische und geometrische Reihe, Konvergenz" },
+    { id: "22.c", t: "Komplexe Zahlen: Rechnen in algebraischer Form, quadratische Gleichungen" },
+    { id: "22.d", t: "Hypothesentests: links- und rechtsseitiger Test, Fehler 1. Art, Interpretation Fehler 2. Art" },
+    { id: "22.e", t: "Leontief-Modell: Verflechtungsdiagramm, Input-Output-Tabelle, Technologiematrix, Leontief-Inverse, Produktions- und Marktvektor" },
+    { id: "22.f", t: "Splines: kubische Splines, B-Splines" },
+    { id: "22.g", t: "Methoden mathematischen Arbeitens (Argumentieren, Kommunizieren, Beweisen)" },
+    { id: "22.h", t: "Geschichte der Mathematik (kubische Gleichungen, Zahlensysteme, Ethno-Mathematik, Eulerscher Polyedersatz)" },
   ]},
 ];
 
@@ -178,6 +192,9 @@ export const BW_MISMATCH_RULES = [
   { key: "stetige_vert_ausser_normal", label: "Stetige Verteilungen außer Normalverteilung" },
   { key: "funktionenschar_ortskurve", label: "Ortskurven von Scharen (nicht explizit im Bildungsplan)" },
 ];
+
+// Zusatz-BPE, die standardmäßig in den Lernplan kommen (Wirtschaftsgymnasium: Profil 19, dazu Wahlgebiete)
+export const ZUSATZ_DEFAULT = { "19": true, "20": false, "21": false, "22": true };
 
 export const bpeById = Object.fromEntries(BPE.map(b => [b.id, b]));
 export function bpeOfKompetenz(kid) { return String(kid).split(".")[0]; }

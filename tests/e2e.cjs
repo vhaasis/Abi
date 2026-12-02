@@ -115,6 +115,20 @@ require("fs").mkdirSync(OUT, { recursive: true });
     await page.goto(B + "#/ueben"); await page.waitForSelector("text=Üben nach Thema");
     expect(await page.locator("a[href='#/bpe/17']").count() === 1 && await page.locator("a[href='#/bpe/16']").count() === 1 && await page.locator("a[href='#/bpe/M']").count() === 1, `${name}: Stochastik, Geometrie und Matrizen sind übbar`);
     await page.screenshot({ path: `${OUT}/${name}-7-themen.png`, fullPage: false });
+    // Zusatzthemen: Karte in Üben, Aufgabe markiert, Tupel-Check, Einstellungen
+    const zusLinks = await page.locator("#zusatz a[href^='#/bpe/']").count();
+    expect(zusLinks === 4, `${name}: Zusatz-Karte mit BPE 19–22 (${zusLinks})`);
+    await page.locator("#zusatz").screenshot({ path: `${OUT}/${name}-7b-zusatz.png` });
+    await page.goto(B + "#/aufgabe/ki-z19-verflechtung");
+    await page.waitForSelector(".badge.fit-zus");
+    await page.fill("#p-b-final", "130; 200"); await page.click("#p-b-submit");
+    expect((await page.textContent("#p-b-fb")).includes("Endergebnis richtig"), `${name}: Zusatz-Aufgabe (Rohstoffbedarf) Auto-Check`);
+    await page.goto(B + "#/einstellungen");
+    await page.check("[data-zus='21']"); await page.click("#s-zus");
+    const zs = await page.evaluate(() => JSON.parse(localStorage.abi27).settings.zusatz);
+    expect(zs["19"] && !zs["20"] && zs["21"] && zs["22"], `${name}: Zusatzthemen-Auswahl gespeichert`);
+    await page.goto(B + "#/fortschritt"); await page.waitForSelector("table.plan");
+    expect((await page.textContent("main")).includes("BPE 21"), `${name}: BPE 21 nach Einschalten im Fortschritt`);
     // horizontales Scrollen?
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     expect(!overflow, `${name}: kein horizontales Scrollen`);

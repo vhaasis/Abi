@@ -21,7 +21,7 @@ Die vollständige Liste mit allen Teilkompetenzen steht in `data/curriculum.js` 
 - **Lineare Algebra / Analytische Geometrie:** BPE 7 (7.1–7.3), 16 (16.1–16.7), 18 (18.1), Matrizen „M“ (gemeinsame Inhalte 19.1/20.1/21.1: M.1–M.3)
 - **Stochastik:** BPE 17 (17.1–17.11)
 - **Prozessbezogen (in allen Sachgebieten):** BPE 5 (Modellieren/Problemlösen), 8 (Problemlösen), 9 (Modellieren)
-- **Nicht prüfungsrelevant (nur zur Abgrenzung):** 19.1 (Produktionskontext), 19.2/19.3, 20.2/20.3, 21.1 (Potenzieren), 21.2–21.4, 22
+- **Zusatz (nicht KM-Prüfungsstoff 2027, trotzdem in der App):** 19.1 (Produktionskontext), 19.2/19.3, 20.2/20.3, 21.1 (Potenzieren), 21.2–21.4, 22 (Wahlgebiete). Aufgaben tragen `zusatz: true` und `bwFit.status = "zusatz"`. Im Lernplan nur, wenn in den Einstellungen gewählt (Standard: 19 und 22), mit halbem Gewicht.
 
 ## 3. Datenmodell
 
@@ -100,11 +100,15 @@ Regeln:
 1. **MVP: Analysis** (erledigt)
    - IQB-Teil-A-Aufgaben (eA, 2022–2025) und nachgerechnete KI-Übungen
    - alle sechs Funktionen in Grundform
-2. **Stochastik und Lineare Algebra, Teil A** (dieser Stand)
+2. **Stochastik und Lineare Algebra, Teil A** (erledigt)
    - IQB-Teil-A-Aufgaben ohne Abbildung: 7 Stochastik, 11 AG/LA (A1 = Matrizen, A2 = Analytische Geometrie)
    - BW-Abgleich: Ebenenscharen „passt teilweise“ (nicht ausdrücklich in BPE 16); Populations-/Produktionsmatrizen der A1-Variante nicht übernommen (nur gemeinsame Matrix-Inhalte prüfungsrelevant)
    - KI-Übungen zu allen Kompetenzen von BPE 7, 16, 17, 18 und M; Konfidenzintervalle (BPE 17.11) bewusst ausgelassen, weil der Bildungsplan kein Rechenverfahren festlegt
    - Simulation Teil A mit wählbaren Sachgebieten
-3. Teil B (WTR) für alle Sachgebiete, Aufgaben mit Abbildungen aus den Original-PDFs
-4. Import deiner PDFs (Schulaufgaben, BW-Abiture): Felder aus dem PDF übernehmen und vor Aufnahme nachrechnen
-5. Volle Prüfungssimulation: 300 min, Teil A mit Wahl (2×A5 oder PLA) und hartem 110-min-Schnitt, Teil B 70 BE
+3. **Zusatzthemen** (dieser Stand)
+   - IQB A1-Aufgaben mit Produktions-, Populations- und Übergangsmatrizen (2022, 2023, 2024), als Zusatz markiert
+   - KI-Übungen: BPE 19 (Verflechtung, Matrizengleichung, Kosten), 20 (Abbildungen, Verkettung), 21 (Übergang, Population), 22 (Quotientenregel, partielle Integration, uneigentliche Integrale, Mittelwert, Folgen/Reihen, komplexe Zahlen, Splines, Hypothesentest, Leontief)
+   - 22.g/22.h (Methoden, Geschichte) ohne Rechenaufgaben
+4. Teil B (WTR) für alle Sachgebiete, Aufgaben mit Abbildungen aus den Original-PDFs
+5. Import deiner PDFs (Schulaufgaben, BW-Abiture): Felder aus dem PDF übernehmen und vor Aufnahme nachrechnen
+6. Volle Prüfungssimulation: 300 min, Teil A mit Wahl (2×A5 oder PLA) und hartem 110-min-Schnitt, Teil B 70 BE

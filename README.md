@@ -12,7 +12,7 @@ python3 -m http.server 8000   # dann http://localhost:8000 öffnen
 
 Es gibt keinen Build-Schritt. Zum Veröffentlichen genügt ein beliebiger statischer Hoster, zum Beispiel GitHub Pages.
 
-## Stand: Ausbaustufe 2 (Analysis, Stochastik, Lineare Algebra – Teil A)
+## Stand: Ausbaustufe 3 (Analysis, Stochastik, Lineare Algebra – Teil A, dazu Zusatzthemen)
 
 - **Diagnosetest:** 20 Items aus allen drei Sachgebieten, automatisch ausgewertet, ergibt einen Startwert pro BPE
 - **Üben nach Thema:** Sachgebiet → BPE → Aufgabe, mit gestuften Tipps. Die Lösung lässt sich erst nach allen Tipps oder nach dem Abgeben ansehen.
@@ -23,11 +23,12 @@ Es gibt keinen Build-Schritt. Zum Veröffentlichen genügt ein beliebiger statis
   - optional KI-Bewertung des Rechenwegs mit eigenem Claude-API-Schlüssel
 - **Fehlerprotokoll:** Wiederholung nach 1, 3, 7 und 14 Tagen
 - **Fortschritt und Lernplan:** Beherrschung pro BPE und Kompetenz, Wochenplan bis zur Prüfung
+- **Zusatzthemen:** Profil-Matrizen (BPE 19 WG, 20 TG, 21 AG/BTG/EG/SGG) und Wahlgebiete (BPE 22). Sie sind als **Zusatz: nicht KM-Prüfungsstoff 2027** markiert. In den Einstellungen wählst du, welche davon in den Lernplan kommen (Standard: 19 und 22 an). Dort zählen sie halb. In der Simulation sind sie nur auf Wunsch dabei.
 
 ## Aufgaben und Quellen
 
-- 25 echte IQB-Aufgaben (Pool 2022–2025, Teil A, erhöhtes Niveau): 7 Analysis, 7 Stochastik, 11 AG/LA. Aufgabentext und Erwartungshorizont sind wörtlich übernommen. Bisher nur Aufgaben ohne Abbildung (außer Analysis 2025 1.2).
-- 33 KI-Übungen (15 Analysis, 8 Stochastik, 10 Lineare Algebra), sichtbar als **KI-Übung** markiert
+- 29 echte IQB-Aufgaben (Pool 2022–2025, Teil A, erhöhtes Niveau): 7 Analysis, 7 Stochastik, 11 AG/LA, 4 Zusatz (Produktions-, Populations- und Übergangsmatrizen). Aufgabentext und Erwartungshorizont sind wörtlich übernommen. Bisher nur Aufgaben ohne Abbildung (außer Analysis 2025 1.2).
+- 49 KI-Übungen (15 Analysis, 8 Stochastik, 10 Lineare Algebra, 16 Zusatz), sichtbar als **KI-Übung** markiert
 - Automatische Prüfung auch für 3D-Punkte, Geraden (als Punktmenge), Ebenen (Koordinatenform bis auf Vielfaches) und Wertelisten wie Matrixeinträge
 - Jede Aufgabe speichert Quelle, Jahr, Teil, BPE, BE, Lösung und den BW-Abgleich.
 

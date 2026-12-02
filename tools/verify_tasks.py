@@ -131,6 +131,7 @@ def compute():
     R[("ki-ana-aenderungsrate", "a")] = ("num", (f.subs(x, 3) - f.subs(x, 1)) / 2)
     R.update(compute_stochastik())
     R.update(compute_linalg())
+    R.update(compute_zusatz())
     return R
 
 
@@ -321,6 +322,108 @@ def compute_linalg():
     R[("ki-la-matrix-mult", "a")] = ("tuple", list(A2 * B2))
     R[("ki-la-matrix-mult", "b")] = ("sym", A2 * B2 != B2 * A2)
     R[("ki-la-matrix-invers", "a")] = ("tuple", list(M_([[2, 1], [5, 3]]).inv()))
+    return R
+
+
+# ---------------------------------------------------------------- Zusatzthemen (BPE 19–22)
+def compute_zusatz():
+    M_ = sp.Matrix
+    from sympy import Rational as Q
+    from sympy.stats import Binomial, P
+    R = {}
+    # IQB 2024 A1 1.1
+    RE = M_([[5, 4], [12, 10]]); ZE = M_([[2, 1], [1, 1], [2, 2]])
+    R[("iqb-2024-eA-A-la-a1-1-1", "a")] = ("tuple", list(RE * M_([2, 2])))
+    a, b = sp.symbols("a b")
+    Mx = M_([[a, a, a], [2, 2, b]])
+    s_ = sp.solve(list(Mx * ZE - RE), [a, b], dict=True)
+    assert len(s_) == 1
+    R[("iqb-2024-eA-A-la-a1-1-1", "b")] = ("tuple", [s_[0][a], s_[0][b]])
+    # IQB 2022 A1 1.1
+    M = M_([[Q(1, 2), 0, Q(3, 10)], [30, 0, 0], [0, Q(1, 5), 0]])
+    R[("iqb-2022-eA-A-la-a1-1-1", "a")] = ("sym", M[2, 1] == Q(1, 5))
+    L = sp.symbols("L")
+    R[("iqb-2022-eA-A-la-a1-1-1", "b")] = ("num", sp.solve((M * M_([30, 10, L]))[0] - 30, L)[0])
+    Pm = M_([[0, 1, 0], [0, 0, 1], [1, 0, 0]])  # (A,E,L) -> (E,L,A)
+    N = Pm * M * Pm.T
+    assert N * (Pm * M_([1, 2, 3])) == Pm * (M * M_([1, 2, 3]))
+    R[("iqb-2022-eA-A-la-a1-1-1", "c")] = ("tuple", list(N))
+    # IQB 2022 A1 2
+    M = M_([[Q(2, 5), Q(3, 10)], [Q(3, 5), Q(7, 10)]])
+    R[("iqb-2022-eA-A-la-a1-2", "a")] = ("collinear", list((M - sp.eye(2)).nullspace()[0]))
+    a_, b_, c_, d_, ux, uy = sp.symbols("a_ b_ c_ d_ ux uy")
+    N = M_([[a_, b_], [1 - a_, 1 - b_]])
+    R[("iqb-2022-eA-A-la-a1-2", "b")] = ("sym", sp.simplify(sum(N * M_([ux, 5 - ux])) - 5) == 0)
+    # IQB 2023 A1 2
+    aa, bb, cc = sp.symbols("aa bb cc", positive=True)
+    Mi = M_([[0, 1 / bb, 0], [0, 0, 1 / cc], [1 / aa, 0, 0]])
+    target = M_([[0, 0, 3 / cc], [1 / (60 * cc), 0, 0], [0, Q(1, 20), 0]])
+    sol = sp.solve(list(Mi**2 - target), [aa, bb], dict=True)[0]
+    R[("iqb-2023-eA-A-la-a1-2", "a")] = ("num", sol[aa], f"b = {sol[bb]}")
+    M3 = (Mi.subs(sol) ** 3).applyfunc(sp.simplify)
+    assert M3 == sp.eye(3) / (20 * cc)
+    R[("iqb-2023-eA-A-la-a1-2", "b")] = ("num", sp.solve(20 * cc - 1, cc)[0], "M^3 = 20c·E")
+    # KI 19
+    A_RZ = M_([[2, 1, 0], [1, 3, 2]]); B_ZE = M_([[1, 2], [3, 0], [1, 1]]); C = A_RZ * B_ZE
+    R[("ki-z19-verflechtung", "a")] = ("tuple", list(C))
+    R[("ki-z19-verflechtung", "b")] = ("tuple", list(C * M_([10, 20])))
+    A = M_([[2, 1], [3, 4]])
+    R[("ki-z19-matrixgleichung", "a")] = ("tuple", list(A.inv() * M_([40, 85])))
+    kv = M_([[2, 3]]) * C + M_([[1, 2, 1]]) * B_ZE + M_([[5, 4]])
+    R[("ki-z19-kosten", "a")] = ("tuple", list(kv))
+    e = M_([10, 20])
+    R[("ki-z19-kosten", "b")] = ("num", (M_([[80, 40]]) * e)[0] - (kv * e)[0] - 300)
+    # KI 20
+    A = M_([[2, 0], [0, -1]]); c = M_([0, 3])
+    R[("ki-z20-abbildung", "a")] = ("point", list(A * M_([1, 2]) + c))
+    D = M_([[0, -1], [1, 0]]); c = M_([1, 0]); x = sp.symbols("x", real=True)
+    P1 = D * M_([0, 1]) + c; P2 = D * M_([1, 3]) + c
+    m = (P2[1] - P1[1]) / (P2[0] - P1[0])
+    R[("ki-z20-abbildung", "b")] = ("expr", m * (x - P1[0]) + P1[1])
+    z = M_([1, 1]); cz = z - D * z
+    R[("ki-z20-verkettung", "a")] = ("tuple", list(D) + list(cz))
+    R[("ki-z20-verkettung", "b")] = ("point", list(D * M_([2, 1]) + cz))
+    # KI 21
+    M = M_([[Q(4, 5), Q(3, 10)], [Q(1, 5), Q(7, 10)]])
+    R[("ki-z21-uebergang", "a")] = ("tuple", list(M**2 * M_([100, 100])))
+    fv = (M - sp.eye(2)).nullspace()[0]; fv = fv / sum(fv)
+    R[("ki-z21-uebergang", "b")] = ("tuple", list(200 * fv))
+    G = (M**200).applyfunc(lambda t: sp.nsimplify(sp.N(t, 30), tolerance=1e-12))
+    R[("ki-z21-uebergang", "c")] = ("tuple", list(G))
+    al = sp.symbols("al", positive=True)
+    Lm = M_([[0, 0, al], [Q(1, 2), 0, 0], [0, Q(1, 5), 0]])
+    R[("ki-z21-population", "a")] = ("num", sp.solve(list(Lm**3 - sp.eye(3)), al, dict=True)[0][al])
+    # KI 22
+    x = sp.symbols("x", real=True)
+    R[("ki-z22-quotientenregel", "a")] = ("expr", sp.diff((2 * x + 1) / (x**2 + 1), x))
+    R[("ki-z22-partielle-integration", "a")] = ("num", sp.integrate(x * sp.exp(x), (x, 0, 1)))
+    R[("ki-z22-uneigentlich", "a")] = ("num", sp.integrate(sp.exp(-2 * x), (x, 0, sp.oo)))
+    R[("ki-z22-mittelwert-stetig", "a")] = ("num", sp.integrate(x**2, (x, 0, 3)) / 3)
+    a, b = sp.symbols("a b")
+    sb = sp.solve([1 - (a + b), 2 - a], [a, b])
+    R[("ki-z22-mittelwert-stetig", "b")] = ("tuple", [sb[a], sb[b]])
+    n = sp.symbols("n", positive=True)
+    R[("ki-z22-folgen-reihen", "a")] = ("num", sp.limit((2 * n + 1) / (n + 3), n, sp.oo))
+    k = sp.symbols("k", integer=True)
+    R[("ki-z22-folgen-reihen", "b")] = ("num", sp.summation(k, (k, 1, 100)))
+    R[("ki-z22-folgen-reihen", "c")] = ("num", sp.summation(3 * Q(1, 2)**k, (k, 0, sp.oo)))
+    w = sp.expand((2 + 3 * sp.I) * (1 - sp.I))
+    R[("ki-z22-komplex", "a")] = ("tuple", [sp.re(w), sp.im(w)])
+    yc = sp.Symbol("yc")  # komplex
+    rt = [r_ for r_ in sp.solve(yc**2 + yc + 1, yc) if sp.im(r_) > 0][0]
+    R[("ki-z22-komplex", "b")] = ("tuple", [sp.re(rt), sp.im(rt)])
+    X = Binomial("X", 20, Q(1, 2))
+    kk = next(kk for kk in range(0, 21) if P(X >= kk) <= Q(5, 100))
+    R[("ki-z22-hypothesentest", "a")] = ("num", kk, f"P(X>={kk})={float(P(X >= kk)):.4f}, P(X>={kk-1})={float(P(X >= kk - 1)):.4f}")
+    R[("ki-z22-hypothesentest", "b")] = ("num_tol", sp.N(P(X >= kk)), 0.002)
+    Y = Binomial("Y", 20, Q(7, 10))
+    R[("ki-z22-hypothesentest", "c")] = ("num_tol", sp.N(P(Y <= kk - 1)), 0.002)
+    A = M_([[Q(1, 5), Q(3, 10)], [Q(2, 5), Q(1, 10)]])
+    R[("ki-z22-leontief", "a")] = ("tuple", list((sp.eye(2) - A).inv() * M_([60, 30])))
+    a, b, c, d = sp.symbols("a b c d")
+    s1 = x**3; s2 = a * x**3 + b * x**2 + c * x + d
+    sol = sp.solve([(s1 - s2).subs(x, 0), sp.diff(s1 - s2, x).subs(x, 0), sp.diff(s1 - s2, x, 2).subs(x, 0), s2.subs(x, 1) - 2], [a, b, c, d])
+    R[("ki-z22-spline", "a")] = ("tuple", [sol[a], sol[b], sol[c], sol[d]])
     return R
 
 

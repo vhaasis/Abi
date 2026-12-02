@@ -1,9 +1,9 @@
-import { BPE, SACHGEBIETE, EXAM, bpeById, kompetenzById } from "../data/curriculum.js";
+import { BPE, SACHGEBIETE, EXAM, bpeById, kompetenzById, ZUSATZ_DEFAULT } from "../data/curriculum.js";
 import { TASKS, DIAGNOSE } from "../data/tasks/index.js";
 import * as S from "./store.js";
 import { checkAnswer, inputHint } from "./check.js";
 import { ERROR_TAGS, gradeWithClaude, resizeImage } from "./feedback.js";
-import { buildPlan, today as todayPlan } from "./plan.js";
+import { buildPlan, today as todayPlan, inScope } from "./plan.js";
 import { notenpunkte, percentBW, schluessel, GRADING_SOURCE } from "./grading.js";
 
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -29,7 +29,7 @@ function originBadge(t) {
   return `<span class="badge up">${esc(t.source.name)} ${t.year ?? ""}</span>`;
 }
 function fitBadge(t) {
-  const m = { passt: ["fit-ok", "passt zu BW"], teilweise: ["fit-part", "passt teilweise zu BW"], passt_nicht: ["fit-no", "passt NICHT zu BW"] }[t.bwFit.status];
+  const m = { passt: ["fit-ok", "passt zu BW"], teilweise: ["fit-part", "passt teilweise zu BW"], passt_nicht: ["fit-no", "passt NICHT zu BW"], zusatz: ["fit-zus", "Zusatz: nicht KM-Prüfungsstoff 2027"] }[t.bwFit.status];
   return `<span class="badge ${m[0]}" title="${esc(t.bwFit.note)}">${m[1]}</span>`;
 }
 function metaLine(t) {
@@ -101,7 +101,7 @@ function home() {
       <a class="tile" href="#/simulation"><b>Simulation</b><span>mit Timer und BE-Bewertung</span></a>
       <a class="tile" href="#/wiederholen"><b>Fehlerprotokoll</b><span>${S.openErrors().length} offen · ${S.dueErrors().length} fällig</span></a>
     </section>
-    <p class="muted small">Ausbaustufe 2: Analysis, Stochastik, Lineare Algebra (Teil A). <a href="#/quellen">Grundlagen &amp; Quellen</a></p>
+    <p class="muted small">Ausbaustufe 3: Analysis, Stochastik, Lineare Algebra (Teil A), dazu Profil-Matrizen und Wahlgebiete als Zusatz. <a href="#/quellen">Grundlagen &amp; Quellen</a></p>
   `);
 }
 
@@ -159,9 +159,17 @@ function practiceIndex() {
       const n = TASKS.filter(t => t.bpe.some(k => k.split(".")[0] === b.id)).length;
       return `<li><a class="row ${n ? "" : "disabled"}" ${n ? `href="#/bpe/${b.id}"` : ""}><span class="bpe">BPE ${b.id}</span><span class="grow">${esc(b.title)}</span><span class="muted small">${n ? n + " Aufg." : "folgt"}</span>${bar(m[b.id]?.value)}</a></li>`;
     }).join("");
-    return `<section class="card"><h2>${g.name}</h2><ul class="list">${rows}</ul></section>`;
+    return rows ? `<section class="card"><h2>${g.name}</h2><ul class="list">${rows}</ul></section>` : "";
   }).join("");
-  render(`<h1>Üben nach Thema</h1><p class="muted">Sachgebiet → BPE → Aufgaben. Prozessbezogene BPE (5, 8, 9: Modellieren, Problemlösen) stecken in allen Aufgaben.</p>${groups}`);
+  const zus = BPE.filter(b => b.zusatz).map(b => {
+    const n = TASKS.filter(t => t.bpe.some(k => k.split(".")[0] === b.id)).length;
+    const tag = b.profil ? `Profil ${b.profil}` : "Wahlgebiet";
+    return `<li><a class="row ${n ? "" : "disabled"}" ${n ? `href="#/bpe/${b.id}"` : ""}><span class="bpe">BPE ${b.id}</span><span class="grow">${esc(b.title)} <span class="muted small">· ${tag}${inScope(b) ? " · im Lernplan" : ""}</span></span><span class="muted small">${n ? n + " Aufg." : "folgt"}</span>${bar(m[b.id]?.value)}</a></li>`;
+  }).join("");
+  render(`<h1>Üben nach Thema</h1><p class="muted">Sachgebiet → BPE → Aufgaben. Prozessbezogene BPE (5, 8, 9: Modellieren, Problemlösen) stecken in allen Aufgaben.</p>${groups}
+    <section class="card" id="zusatz"><h2>Zusatzthemen: Profil-Matrizen und Wahlgebiete</h2>
+      <p class="muted small">Diese Themen stehen im Bildungsplan. Laut KM „Anforderungen Abitur 2027“ gehören aber nur die gemeinsamen Matrix-Inhalte (BPE M) zum Prüfungsstoff. Alle Aufgaben hier sind mit <span class="badge fit-zus">Zusatz</span> markiert. Welche Zusatzthemen in deinen Lernplan kommen, stellst du in den Einstellungen ein.</p>
+      <ul class="list">${zus}</ul></section>`);
 }
 
 function bpeList(id) {
@@ -349,13 +357,15 @@ const MIN_PER_BE = EXAM.teilAMaxMinutes / 30; // Teil A: 30 BE in max. 110 min (
 function examStart(sub) {
   if (exam && !exam.finished && sub !== "neu") return examRun();
   exam = null;
-  const iqb = TASKS.filter(t => t.origin === "iqb" && t.teil === "A");
+  const iqbAll = TASKS.filter(t => t.origin === "iqb" && t.teil === "A");
+  const iqb = iqbAll.filter(t => !t.zusatz);
   const SG = [["analysis", "Analysis"], ["stochastik", "Stochastik"], ["linalg", "Lin. Algebra / Geometrie"]];
   const beOf = (t) => t.parts.reduce((a, p) => a + p.be, 0);
   render(`<h1>Prüfungssimulation</h1>
     <section class="card"><h2>Teil A (ohne Hilfsmittel)</h2>
       <p>Echte IQB-Aufgaben (erhöhtes Niveau). Die Zeit richtet sich nach dem Prüfungstakt: Teil A hat 30 BE in höchstens 110 min, das sind ${MIN_PER_BE.toFixed(1).replace(".", ",")} min pro BE. Während der Simulation gibt es keine Tipps. Am Ende bewertest du jede Teilaufgabe nach Erwartungshorizont und Raster.</p>
-      <fieldset class="sg-pick"><legend>Sachgebiete</legend>${SG.map(([id, name]) => `<label><input type="checkbox" value="${id}" checked> ${name} <span class="muted small">(${iqb.filter(t => t.sachgebiet === id).length} Aufg.)</span></label>`).join("")}</fieldset>
+      <fieldset class="sg-pick"><legend>Sachgebiete</legend>${SG.map(([id, name]) => `<label><input type="checkbox" value="${id}" checked> ${name} <span class="muted small">(${iqb.filter(t => t.sachgebiet === id).length} Aufg.)</span></label>`).join("")}
+        <label><input type="checkbox" id="sim-zus"> + Zusatz: Profil-Matrizen <span class="muted small">(${iqbAll.filter(t => t.zusatz).length} Aufg., nicht KM-Prüfungsstoff)</span></label></fieldset>
       <div class="actions"><button class="btn primary" data-be="10">Kurz · ca. 10 BE · ${Math.round(10 * MIN_PER_BE)} min</button><button class="btn primary" data-be="20">Standard · ca. 20 BE · ${Math.round(20 * MIN_PER_BE)} min</button><button class="btn primary" data-be="30">Wie Teil A · ca. 30 BE · 110 min</button></div>
       <p class="small bad-txt" id="sg-warn" hidden>Bitte mindestens ein Sachgebiet wählen.</p>
     </section>
@@ -363,11 +373,12 @@ function examStart(sub) {
     ${pastExams()}`);
   $$("[data-be]").forEach(b => b.onclick = () => {
     const target = +b.dataset.be;
-    const chosen = $$(".sg-pick input:checked").map(i => i.value);
+    const chosen = $$(".sg-pick input[value]:checked").map(i => i.value);
     $("#sg-warn").hidden = chosen.length > 0;
     if (!chosen.length) return;
+    const base = $("#sim-zus").checked ? iqbAll : iqb;
     // abwechselnd aus den gewählten Sachgebieten ziehen, damit eine gemischte Simulation entsteht
-    const pools = chosen.map(sg => iqb.filter(t => t.sachgebiet === sg).sort(() => Math.random() - 0.5));
+    const pools = chosen.map(sg => base.filter(t => t.sachgebiet === sg).sort(() => Math.random() - 0.5));
     const pick = []; let s = 0, k = 0, stuck = 0;
     while (s < target && stuck < pools.length) {
       const pool = pools[k++ % pools.length];
@@ -454,12 +465,12 @@ function progress() {
   const m = S.mastery();
   const diagV = S.state().diagnose?.perBpe || {};
   const groups = SACHGEBIETE.map(g => {
-    const rows = BPE.filter(b => b.sg === g.id && b.relevant).map(b => {
+    const rows = BPE.filter(b => b.sg === g.id && inScope(b)).map(b => {
       const v = m[b.id]?.value ?? diagV[b.id];
       const k = b.k.map(kk => `<li><span class="grow"><b>${kk.id}</b> ${esc(kk.t)}</span>${bar(m[kk.id]?.value)}</li>`).join("");
-      return `<details class="bperow"><summary><span class="bpe">BPE ${b.id}</span><span class="grow">${esc(b.title)}</span><span class="muted small">${m[b.id]?.n || 0}×</span>${bar(v)}</summary><ul class="komp">${k}</ul></details>`;
+      return `<details class="bperow"><summary><span class="bpe">BPE ${b.id}</span><span class="grow">${esc(b.title)}${b.zusatz ? ' <span class="badge fit-zus">Zusatz</span>' : ""}</span><span class="muted small">${m[b.id]?.n || 0}×</span>${bar(v)}</summary><ul class="komp">${k}</ul></details>`;
     }).join("");
-    return `<section class="card"><h2>${g.name}</h2>${rows}</section>`;
+    return rows ? `<section class="card"><h2>${g.name}</h2>${rows}</section>` : "";
   }).join("");
   const P = buildPlan(AVAILABLE);
   const planRows = P.plan.map(w => `<tr class="${w.sim ? "sim" : ""}"><td>${w.week}</td><td>${fmtDate(w.start)}</td><td>${esc(w.phase)}</td><td>${w.focus.map(b => `BPE ${b.id} ${esc(b.title)}${AVAILABLE.has(b.id) ? "" : "*"}`).join("<br>")}</td></tr>`).join("");
@@ -482,9 +493,15 @@ function settings() {
       <p class="muted small">Der Schlüssel wird nur in diesem Browser gespeichert und nur an api.anthropic.com gesendet. Für die KI-Bewertung gehen Aufgabe, Lösung, dein Text und dein Foto an Claude (${esc(st.model)}). Bei einer Ablehnung leitet die API automatisch auf ein Ersatzmodell um („server-side fallback“). Ohne Schlüssel funktioniert alles mit Selbstbewertung.</p>
       <div class="actions"><button class="btn primary" id="s-save">Speichern</button></div>
     </section>
+    <section class="card form"><h2>Zusatzthemen im Lernplan</h2>
+      <p class="muted small">Laut KM „Anforderungen Abitur 2027“ sind nur BPE 1–18 und die gemeinsamen Matrix-Inhalte Prüfungsstoff. Diese Themen kannst du zusätzlich in den Lernplan nehmen. Sie zählen dort halb. Üben kannst du sie immer.</p>
+      ${BPE.filter(b => b.zusatz).map(b => `<label class="check"><input type="checkbox" data-zus="${b.id}" ${(st.zusatz ?? ZUSATZ_DEFAULT)[b.id] ? "checked" : ""}> BPE ${b.id}: ${esc(b.title)}${b.profil ? ` <span class="muted small">(Profil ${b.profil})</span>` : ""}</label>`).join("")}
+      <div class="actions"><button class="btn primary" id="s-zus">Übernehmen</button></div>
+    </section>
     <section class="card"><h2>Daten</h2><p class="muted small">Dein Lernstand liegt nur auf diesem Gerät. Mit Export/Import nimmst du ihn zwischen Handy und Laptop mit. Der API-Schlüssel wird nicht exportiert.</p>
       <div class="actions"><button class="btn" id="s-exp">Exportieren</button><label class="btn">Importieren<input type="file" accept="application/json" id="s-imp" hidden></label><button class="btn danger" id="s-reset">Alles zurücksetzen</button></div></section>`);
   $("#s-save").onclick = () => { S.setSettings({ examDate: $("#s-date").value || EXAM.date, minutesPerDay: +$("#s-min").value || 45, apiKey: $("#s-key").value.trim() }); toast("Gespeichert"); };
+  $("#s-zus").onclick = () => { S.setSettings({ zusatz: Object.fromEntries($$("[data-zus]").map(i => [i.dataset.zus, i.checked])) }); toast("Lernplan angepasst"); };
   $("#s-exp").onclick = () => {
     const blob = new Blob([S.exportJSON()], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `abi27-lernstand-${new Date().toISOString().slice(0, 10)}.json`; a.click();
@@ -505,10 +522,11 @@ function sources() {
       <li>Teil A ohne Hilfsmittel, Abgabe spätestens nach 110 min: Aufgaben 1–4 Pflicht; dazu 2 von 4 Aufgaben 5 (Sachgebiete 1 und 2) <em>oder</em> Aufgabe 6 (PLA, mit WTR)</li>
       <li>Teil B mit WTR, IQB-Formelsammlung und Merkhilfe: Analysis 30 BE, Stochastik 20 BE, Lineare Algebra 20 BE</li>
       <li>Termin: Mittwoch, 05.05.2027</li></ul>
-      <p class="note">Abgrenzung Matrizen: Prüfungsrelevant sind nur die gemeinsamen Inhalte von 19.1, 20.1 und 21.1: Schreibweise, Einheits- und Diagonalmatrix, Rechenoperationen, Invertieren. Die WG-Themen Produktionsprozesse und Verflechtungsmatrizen (19.2/19.3) gehören laut Wortlaut nicht dazu.</p></section>
+      <p class="note">Abgrenzung Matrizen: Prüfungsrelevant sind nur die gemeinsamen Inhalte von 19.1, 20.1 und 21.1: Schreibweise, Einheits- und Diagonalmatrix, Rechenoperationen, Invertieren. Die WG-Themen Produktionsprozesse und Verflechtungsmatrizen (19.2/19.3) gehören laut Wortlaut nicht dazu.</p>
+      <p class="note">Trotzdem enthält die App alle Bildungsplan-Themen: die Profil-Matrizen (BPE 19 WG, 20 TG, 21 AG/BTG/EG/SGG) und die Wahlgebiete (BPE 22). Diese Aufgaben tragen das Etikett <span class="badge fit-zus">Zusatz: nicht KM-Prüfungsstoff 2027</span>. Ob sie in den Lernplan kommen, stellst du in den Einstellungen ein. Standard: BPE 19 und 22 sind an, BPE 20 und 21 aus.</p></section>
     <section class="card"><h2>Dokumente</h2><ul>${src}<li><a href="https://www.iqb.hu-berlin.de/de/schule/aufgaben/sekii/abiturpruefungsaufgaben-mathematik/" target="_blank" rel="noopener">IQB: Abiturprüfungsaufgaben Mathematik</a></li></ul></section>
     <section class="card"><h2>Aufgaben in dieser Version</h2>
-      <table class="tbl"><tr><th></th><th>IQB</th><th>KI-Übung</th></tr>${[["analysis", "Analysis"], ["stochastik", "Stochastik"], ["linalg", "Lin. Algebra / Geometrie"]].map(([id, name]) => `<tr><td>${name}</td><td>${TASKS.filter(t => t.sachgebiet === id && t.origin === "iqb").length}</td><td>${TASKS.filter(t => t.sachgebiet === id && t.origin === "ki").length}</td></tr>`).join("")}</table>
+      <table class="tbl"><tr><th></th><th>IQB</th><th>KI-Übung</th></tr>${[["analysis", "Analysis"], ["stochastik", "Stochastik"], ["linalg", "Lin. Algebra / Geometrie"]].map(([id, name]) => `<tr><td>${name}</td><td>${TASKS.filter(t => t.sachgebiet === id && t.origin === "iqb" && !t.zusatz).length}</td><td>${TASKS.filter(t => t.sachgebiet === id && t.origin === "ki" && !t.zusatz).length}</td></tr>`).join("")}<tr><td>Zusatz: Profil-Matrizen, Wahlgebiete</td><td>${TASKS.filter(t => t.zusatz && t.origin === "iqb").length}</td><td>${TASKS.filter(t => t.zusatz && t.origin === "ki").length}</td></tr></table>
       <p>${n.iqb} echte IQB-Aufgaben (Teil A, erhöhtes Niveau, 2022–2025) und ${n.ki} KI-Übungen. Alle Lösungen sind mit sympy nachgerechnet (<code>tools/verify_tasks.py</code>). Aus dem IQB-Pool sind bisher nur Aufgaben ohne Abbildung übernommen. Bei AG/LA steht „(A1)“ für die IQB-Variante mit Matrizen und „(A2)“ für die Variante Analytische Geometrie.</p>
       <p><span class="badge ki">KI-Übung</span> = selbst erstellt, keine Abituraufgabe. <span class="badge iqb">IQB-Pool</span> = wörtlich aus dem IQB-PDF, Lösung = Erwartungshorizont. Tipps und Raster bei IQB-Aufgaben sind KI-ergänzt.</p>
       <p><span class="badge fit-no">passt NICHT zu BW</span> markiert IQB-Aufgaben mit Inhalten außerhalb des BW-Prüfungsstoffs, z. B. Hypothesentests, partielle Integration oder CAS.</p></section>

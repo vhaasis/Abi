@@ -1,5 +1,5 @@
 // Lernstand im localStorage (nur auf diesem Gerät). Export/Import als JSON.
-import { EXAM } from "../data/curriculum.js";
+import { EXAM, ZUSATZ_DEFAULT } from "../data/curriculum.js";
 
 const KEY = "abi27";
 export const SRS_DAYS = [1, 3, 7, 14];
@@ -7,7 +7,7 @@ const DAY = 86400000;
 
 const fresh = () => ({
   v: 1,
-  settings: { examDate: EXAM.date, minutesPerDay: 45, apiKey: "", model: "claude-opus-5-5" },
+  settings: { examDate: EXAM.date, minutesPerDay: 45, apiKey: "", model: "claude-opus-5-5", zusatz: { ...ZUSATZ_DEFAULT } },
   attempts: [], errors: [], exams: [], diagnose: null,
 });
 

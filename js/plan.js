@@ -5,13 +5,19 @@ import { load, mastery, dueErrors } from "./store.js";
 const DAY = 86400000;
 const CONTENT_SG = new Set(["analysis", "linalg", "stochastik"]);
 
+// Im Lernplan: Prüfungsstoff + in den Einstellungen gewählte Zusatzthemen (Profil-BPE, Wahlgebiete)
+export function inScope(b) {
+  return b.relevant || (!!b.zusatz && !!load().settings.zusatz?.[b.id]);
+}
+
 export function priorities(available) {
   const m = mastery();
   const diag = load().diagnose?.perBpe || {};
-  return BPE.filter(b => b.relevant && CONTENT_SG.has(b.sg)).map(b => {
+  return BPE.filter(b => inScope(b) && (CONTENT_SG.has(b.sg) || b.zusatz)).map(b => {
     const mv = m[b.id]?.value ?? diag[b.id] ?? 0.4; // unbekannt → als eher schwach annehmen
     const zrw = b.zrw || 8;
-    return { bpe: b, mastery: mv, known: m[b.id] != null || diag[b.id] != null, weight: zrw * (1 - mv) + 1, hasTasks: available.has(b.id) };
+    // Zusatzthemen (nicht KM-Prüfungsstoff) halb gewichten
+    return { bpe: b, mastery: mv, known: m[b.id] != null || diag[b.id] != null, weight: (zrw * (1 - mv) + 1) * (b.zusatz ? 0.5 : 1), hasTasks: available.has(b.id) };
   }).sort((a, b) => b.weight - a.weight);
 }
 
