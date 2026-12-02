@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mathe-Abi 2027</title>
+<meta name="description" content="Vorbereitung auf das Mathe-Abitur 2027 (eAN), Berufliches Gymnasium Baden-Württemberg">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/app.css">
+<script defer src="vendor/katex/katex.min.js"></script>
+<script defer src="vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <a href="#/" class="brand">∫ Abi 27</a>
+  <nav>
+    <a href="#/"><span class="ic">⌂</span><span>Heute</span></a>
+    <a href="#/ueben"><span class="ic">✎</span><span>Üben</span></a>
+    <a href="#/simulation"><span class="ic">⏱</span><span>Simulation</span></a>
+    <a href="#/wiederholen"><span class="ic">↻</span><span>Fehler</span><b id="due-badge" class="dot" hidden></b></a>
+    <a href="#/fortschritt"><span class="ic">▤</span><span>Plan</span></a>
+    <a href="#/einstellungen"><span class="ic">⚙</span><span>Mehr</span></a>
+  </nav>
+</header>
+<main id="view"><p class="muted">Lädt …</p></main>
+<script type="module">
+  // KaTeX (defer) vor dem App-Modul laden
+  const go = () => import("./js/app.js");
+  if (window.renderMathInElement) go(); else window.addEventListener("load", go);
+</script>
+</body>
+</html>
