@@ -4,6 +4,7 @@ import * as S from "./store.js";
 import { checkAnswer, inputHint } from "./check.js";
 import { ERROR_TAGS, gradeWithClaude, resizeImage } from "./feedback.js";
 import { buildPlan, today as todayPlan } from "./plan.js";
+import { notenpunkte, percentBW, schluessel, GRADING_SOURCE } from "./grading.js";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -421,18 +422,15 @@ function examSummary(items) {
   const be = items.reduce((s, i) => s + exam.scores[i.key], 0);
   S.addExam({ started: exam.started, finished: exam.finished, limitMin: exam.limitMin, taskIds: exam.tasks, be, beMax: exam.beMax });
   const p = be / exam.beMax;
-  const np = notenpunkte(Math.round(p * 100));
-  $("#ex-sum").innerHTML = `<section class="card result"><h2>Ergebnis</h2><p class="big2">${be} / ${exam.beMax} BE · ${pct(p)}</p>
-    <p>Hochgerechnet auf 100 BE: etwa <b>${np} Notenpunkte</b> <span class="muted small">(nur Orientierung: KM-Umrechnungstabelle 2025 für das erhöhte Niveau an allgemein bildenden Gymnasien, auf einen Teil der Prüfung übertragen)</span></p>
+  const np = notenpunkte(be, exam.beMax);
+  $("#ex-sum").innerHTML = `<section class="card result"><h2>Ergebnis</h2><p class="big2">${be} / ${exam.beMax} BE · ${percentBW(be, exam.beMax)} %</p>
+    <p>Das entspricht <b>${np} Notenpunkten</b> <span class="muted small">(Abitur-Schlüssel nach <a href="${GRADING_SOURCE.url}" target="_blank" rel="noopener">Lehrerfreund</a>: KMK-Prozentgrenzen, BW-Rundung „aufrunden“. Die Simulation deckt nur einen Teil der Prüfung ab, das Ergebnis ist deshalb eine Hochrechnung.)</span></p>
     <p>Zeit: ${Math.round((exam.finished - exam.started) / 60000)} von ${exam.limitMin} min</p>
     <div class="actions"><a class="btn primary" href="#/wiederholen">Fehlerprotokoll</a><button class="btn" id="ex-new">Neue Simulation</button></div></section>`;
   $("#ex-new").onclick = () => { exam = null; examStart("neu"); };
   exam = null;
   $("#ex-sum").scrollIntoView({ behavior: "smooth" });
 }
-// Quelle: KM BW, Schreiben vom 11.07.2024, Anlage „Umrechnung BE in Notenpunkte“, erhöhtes Niveau (100 BE)
-const NP_TABLE = [[95, 15], [90, 14], [85, 13], [80, 12], [75, 11], [70, 10], [65, 9], [60, 8], [55, 7], [50, 6], [45, 5], [40, 4], [33, 3], [27, 2], [20, 1], [0, 0]];
-export const notenpunkte = (be100) => NP_TABLE.find(([min]) => be100 >= min)[1];
 
 // ---------------------------------------------------------------- Fortschritt & Lernplan
 function bar(v) { return `<span class="bar" title="${pct(v)}"><i style="width:${v == null ? 0 : Math.round(v * 100)}%" class="${v == null ? "" : v < 0.5 ? "lo" : v < 0.8 ? "mid" : "hi"}"></i></span>`; }
@@ -496,7 +494,11 @@ function sources() {
     <section class="card"><h2>Dokumente</h2><ul>${src}<li><a href="https://www.iqb.hu-berlin.de/de/schule/aufgaben/sekii/abiturpruefungsaufgaben-mathematik/" target="_blank" rel="noopener">IQB: Abiturprüfungsaufgaben Mathematik</a></li></ul></section>
     <section class="card"><h2>Aufgaben in dieser Version</h2><p>${n.iqb} echte IQB-Aufgaben (Teil A, erhöhtes Niveau, 2022–2025) und ${n.ki} KI-Übungen. Alle Lösungen sind mit sympy nachgerechnet (<code>tools/verify_tasks.py</code>).</p>
       <p><span class="badge ki">KI-Übung</span> = selbst erstellt, keine Abituraufgabe. <span class="badge iqb">IQB-Pool</span> = wörtlich aus dem IQB-PDF, Lösung = Erwartungshorizont. Tipps und Raster bei IQB-Aufgaben sind KI-ergänzt.</p>
-      <p><span class="badge fit-no">passt NICHT zu BW</span> markiert IQB-Aufgaben mit Inhalten außerhalb des BW-Prüfungsstoffs, z. B. Hypothesentests, partielle Integration oder CAS.</p></section>`);
+      <p><span class="badge fit-no">passt NICHT zu BW</span> markiert IQB-Aufgaben mit Inhalten außerhalb des BW-Prüfungsstoffs, z. B. Hypothesentests, partielle Integration oder CAS.</p></section>
+    <section class="card"><h2>Notenschlüssel (100 BE)</h2>
+      <p class="small">Quelle: <a href="${GRADING_SOURCE.url}" target="_blank" rel="noopener">Lehrerfreund, Notenschlüsselrechner für das Abitur</a>. Prozentgrenzen nach KMK-Standard. In Baden-Württemberg wird der Prozentwert aufgerundet, bevor man die Note abliest (Beispiel: 26,6 % → 27 % → 2 NP).</p>
+      <table class="np-table"><tr><th>NP</th>${schluessel(100).map(r => `<td>${r.np}</td>`).join("")}</tr>
+      <tr><th>ab BE</th>${schluessel(100).map(r => `<td>${r.minBE}</td>`).join("")}</tr></table></section>`);
 }
 
 // ---------------------------------------------------------------- Start

@@ -138,3 +138,5 @@ details.bperow summary::-webkit-details-marker { display: none; }
 .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 99px; z-index: 50; }
 .katex { font-size: 1.05em; }
 .katex-display { overflow-x: auto; overflow-y: hidden; }
+.np-table{border-collapse:collapse;font-size:.85rem;display:block;overflow-x:auto;max-width:100%}
+.np-table th,.np-table td{border:1px solid var(--line,#ddd);padding:.2rem .4rem;text-align:center}

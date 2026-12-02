@@ -34,6 +34,6 @@ Es gibt keinen Build-Schritt. Zum Veröffentlichen genügt ein beliebiger statis
 
 ```bash
 node tools/dump_tasks.mjs > /tmp/tasks.json && python3 tools/verify_tasks.py /tmp/tasks.json   # Lösungen mit sympy nachrechnen
-node tests/check.test.mjs    # automatische Ergebnisprüfung
+node tests/check.test.mjs && node tests/grading.test.mjs    # automatische Ergebnisprüfung
 node tests/e2e.cjs           # Browser-Test Handy und Laptop (Playwright)
 ```

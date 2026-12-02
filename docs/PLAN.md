@@ -11,7 +11,7 @@
 
 **Wichtige Abgrenzung beim Matrix-Teil:** Prüfungsrelevant sind nur die *gemeinsamen* Inhalte von 19.1, 20.1 und 21.1. Das sind Matrix-Schreibweise, Einheits- und Diagonalmatrix, Addition, S-Multiplikation, Matrix·Vektor, Matrizenmultiplikation und Invertieren. Die WG-Inhalte zu Produktionsprozessen und Verflechtungsmatrizen (19.1 Matrizengleichungen im Produktionskontext, 19.2, 19.3) gehören laut Wortlaut **nicht** zum Prüfungsstoff. Dasselbe gilt für das Potenzieren von Matrizen (nur in 21.1). Auch BPE 22 (Wahlgebiete, z. B. Hypothesentests, partielle Integration, Quotientenregel als eigene Regel) ist kein Prüfungsstoff.
 
-**Noch offen:** Die eingeführte Merkhilfe liegt bei schule-bw.de. Die Seite leitet inzwischen auf lehrerfortbildung-bw.de um, deshalb konnte ich die Merkhilfe noch nicht laden. Die Umrechnung von BE in Notenpunkte stammt aus einem KM-Schreiben für die *allgemein bildenden* Gymnasien (11.07.2024). In der App ist sie nur als Orientierung gekennzeichnet.
+**Noch offen:** Die eingeführte Merkhilfe liegt bei schule-bw.de. Die Seite leitet inzwischen auf lehrerfortbildung-bw.de um, deshalb konnte ich die Merkhilfe noch nicht laden. Die Umrechnung von BE in Notenpunkte folgt dem Lehrerfreund-Notenschlüsselrechner für das Abitur (https://www.lehrerfreund.de/schule/1s/notenschluesselrechner-abitur-ab-2021/4833). Er nutzt die KMK-Prozentgrenzen: 15 NP ab 95 %, 14 ab 90 % … 4 ab 40 %, 3 ab 33 %, 2 ab 27 %, 1 ab 20 %. Für BW gilt laut Lehrerfreund der Rundungsmodus „aufrunden“ (umgesetzt in `js/grading.js`).
 
 ## 2. Themenliste (Sachgebiet > BPE > Kompetenz)
 
