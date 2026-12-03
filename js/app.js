@@ -49,7 +49,8 @@ function taskTitle(t) {
   const m = /^(\d{4})_M_[a-z]+_([AB])_([A-Za-z]+)(\(A\d\))?_(.+)$/.exec(t.source.ref || "");
   if (!m) return esc(t.source.ref || t.id);
   const name = m[3] === "AGLA" ? `AG/LA${m[4] ? " " + m[4] : ""}` : m[3];
-  return `IQB ${m[1]} · Teil ${m[2]} · ${name} ${m[5].replace(/_/g, ".")}`;
+  const num = m[5].replace(/^WTR_?/, "").replace(/_/g, "."); // Teil B: "WTR_2" → "2"
+  return `IQB ${m[1]} · Teil ${m[2]} · ${name}${num ? " " + num : ""}`;
 }
 
 // ---------------------------------------------------------------- Router
@@ -101,7 +102,7 @@ function home() {
       <a class="tile" href="#/simulation"><b>Simulation</b><span>mit Timer und BE-Bewertung</span></a>
       <a class="tile" href="#/wiederholen"><b>Fehlerprotokoll</b><span>${S.openErrors().length} offen · ${S.dueErrors().length} fällig</span></a>
     </section>
-    <p class="muted small">Ausbaustufe 3: Analysis, Stochastik, Lineare Algebra (Teil A), dazu Profil-Matrizen und Wahlgebiete als Zusatz. <a href="#/quellen">Grundlagen &amp; Quellen</a></p>
+    <p class="muted small">Ausbaustufe 4: Analysis, Stochastik, Lineare Algebra in Teil A und Teil B, dazu Profil-Matrizen und Wahlgebiete als Zusatz. <a href="#/quellen">Grundlagen &amp; Quellen</a></p>
   `);
 }
 
@@ -177,7 +178,7 @@ function bpeList(id) {
   const tasks = TASKS.filter(t => t.bpe.some(k => k.split(".")[0] === id));
   const done = new Set(S.state().attempts.filter(a => a.mode !== "diagnose").map(a => a.taskId));
   const komp = b.k.map(k => `<li><b>${k.id}</b> ${esc(k.t)}</li>`).join("");
-  const list = tasks.map(t => `<li><a class="row" href="#/aufgabe/${t.id}"><span class="grow">${taskTitle(t)}</span>${originBadge(t)}<span class="muted small">${t.parts.reduce((s, p) => s + p.be, 0)} BE${done.has(t.id) ? " · ✓" : ""}</span></a></li>`).join("");
+  const list = tasks.map(t => `<li><a class="row" href="#/aufgabe/${t.id}"><span class="grow">${taskTitle(t)}</span>${originBadge(t)}${t.teil === "B" ? `<span class="badge">Teil B · WTR</span>` : ""}<span class="muted small">${t.parts.reduce((s, p) => s + p.be, 0)} BE${done.has(t.id) ? " · ✓" : ""}</span></a></li>`).join("");
   render(`<a href="#/ueben" class="back">← Themen</a><h1>BPE ${b.id}: ${esc(b.title)}</h1>
     <details class="card"><summary>Kompetenzen laut Bildungsplan</summary><ul class="komp">${komp}</ul></details>
     <section class="card"><ul class="list">${list}</ul></section>`);
@@ -351,8 +352,24 @@ function reviewList() {
 
 // ---------------------------------------------------------------- Simulation
 let exam = null, examTimer = null;
+const SG_NAME = { analysis: "Analysis", stochastik: "Stochastik", linalg: "Lineare Algebra" };
 function stopTimer() { clearInterval(examTimer); examTimer = null; }
 const MIN_PER_BE = EXAM.teilAMaxMinutes / 30; // Teil A: 30 BE in max. 110 min (KM-Schreiben 2024 / KM 2027)
+const B_TOTAL_BE = EXAM.teilB.analysis + EXAM.teilB.stochastik + EXAM.teilB.linalg; // 70
+const MIN_PER_BE_B = (EXAM.totalMinutes - EXAM.teilAMaxMinutes) / B_TOTAL_BE; // Teil B: 70 BE in der Restzeit (190 min)
+const beOf = (t) => t.parts.reduce((a, p) => a + p.be, 0);
+// Teil A: abwechselnd aus den gewählten Sachgebieten ziehen, damit eine gemischte Simulation entsteht
+function pickA(chosen, base, target) {
+  const pools = chosen.map(sg => base.filter(t => t.sachgebiet === sg).sort(() => Math.random() - 0.5));
+  const pick = []; let s = 0, k = 0, stuck = 0;
+  while (s < target && stuck < pools.length) {
+    const pool = pools[k++ % pools.length];
+    const i = pool.findIndex(t => s + beOf(t) <= target + 2);
+    if (i < 0) { stuck++; continue; }
+    stuck = 0; pick.push(pool[i]); s += beOf(pool[i]); pool.splice(i, 1);
+  }
+  return pick;
+}
 
 function examStart(sub) {
   if (exam && !exam.finished && sub !== "neu") return examRun();
@@ -360,48 +377,68 @@ function examStart(sub) {
   const iqbAll = TASKS.filter(t => t.origin === "iqb" && t.teil === "A");
   const iqb = iqbAll.filter(t => !t.zusatz);
   const SG = [["analysis", "Analysis"], ["stochastik", "Stochastik"], ["linalg", "Lin. Algebra / Geometrie"]];
-  const beOf = (t) => t.parts.reduce((a, p) => a + p.be, 0);
+  const iqbB = TASKS.filter(t => t.origin === "iqb" && t.teil === "B" && !t.zusatz);
   render(`<h1>Prüfungssimulation</h1>
     <section class="card"><h2>Teil A (ohne Hilfsmittel)</h2>
       <p>Echte IQB-Aufgaben (erhöhtes Niveau). Die Zeit richtet sich nach dem Prüfungstakt: Teil A hat 30 BE in höchstens 110 min, das sind ${MIN_PER_BE.toFixed(1).replace(".", ",")} min pro BE. Während der Simulation gibt es keine Tipps. Am Ende bewertest du jede Teilaufgabe nach Erwartungshorizont und Raster.</p>
-      <fieldset class="sg-pick"><legend>Sachgebiete</legend>${SG.map(([id, name]) => `<label><input type="checkbox" value="${id}" checked> ${name} <span class="muted small">(${iqb.filter(t => t.sachgebiet === id).length} Aufg.)</span></label>`).join("")}
+      <fieldset class="sg-pick" id="sg-a"><legend>Sachgebiete</legend>${SG.map(([id, name]) => `<label><input type="checkbox" value="${id}" checked> ${name} <span class="muted small">(${iqb.filter(t => t.sachgebiet === id).length} Aufg.)</span></label>`).join("")}
         <label><input type="checkbox" id="sim-zus"> + Zusatz: Profil-Matrizen <span class="muted small">(${iqbAll.filter(t => t.zusatz).length} Aufg., nicht KM-Prüfungsstoff)</span></label></fieldset>
       <div class="actions"><button class="btn primary" data-be="10">Kurz · ca. 10 BE · ${Math.round(10 * MIN_PER_BE)} min</button><button class="btn primary" data-be="20">Standard · ca. 20 BE · ${Math.round(20 * MIN_PER_BE)} min</button><button class="btn primary" data-be="30">Wie Teil A · ca. 30 BE · 110 min</button></div>
       <p class="small bad-txt" id="sg-warn" hidden>Bitte mindestens ein Sachgebiet wählen.</p>
     </section>
-    <section class="card muted"><h2>Volle Prüfung (300 min, 100 BE)</h2><p>Teil A mit Pflichtaufgaben 1–4 und der Wahl „2 von 4 Aufgaben 5“ oder „PLA“, dazu Teil B (Analysis 30, Stochastik 20, Lineare Algebra 20 BE). Kommt mit den nächsten Ausbaustufen.</p></section>
+    <section class="card" id="sim-b"><h2>Teil B (mit WTR, Formelsammlung, Merkhilfe)</h2>
+      <p>Echte IQB-Aufgaben aus Teil B (erhöhtes Niveau, WTR-Version). In BW hat Teil B ${B_TOTAL_BE} BE (Analysis ${EXAM.teilB.analysis}, Stochastik ${EXAM.teilB.stochastik}, Lineare Algebra ${EXAM.teilB.linalg}) und nach Teil A noch ${EXAM.totalMinutes - EXAM.teilAMaxMinutes} min. Das sind ${MIN_PER_BE_B.toFixed(1).replace(".", ",")} min pro BE. Die IQB-Aufgaben sind zum Teil größer (Analysis 40 BE). Die Zeit wird deshalb nach BE hochgerechnet.</p>
+      <fieldset class="sg-pick" id="sg-b"><legend>Sachgebiete</legend>${SG.map(([id, name]) => `<label><input type="checkbox" value="${id}" checked> ${name} <span class="muted small">(${iqbB.filter(t => t.sachgebiet === id).length} Aufg.)</span></label>`).join("")}</fieldset>
+      <div class="actions"><button class="btn primary" id="sim-b-one">Eine Aufgabe</button><button class="btn primary" id="sim-b-all">Wie Teil B · je eine Aufgabe pro Sachgebiet</button></div>
+      <p class="small bad-txt" id="sg-warn-b" hidden>Bitte mindestens ein Sachgebiet wählen.</p>
+    </section>
+    <section class="card"><h2>Volle Prüfung (Teil A + Teil B)</h2>
+      <p>Teil A mit ca. 30 BE aus allen Sachgebieten (max. 110 min), danach je eine Teil-B-Aufgabe zu Analysis, Stochastik und Lineare Algebra. Insgesamt ${EXAM.totalMinutes} min bei ${EXAM.totalBE} BE, hier hochgerechnet auf die BE der IQB-Aufgaben. Die echte Wahl in Teil A („2 von 4 Aufgaben 5“ oder PLA) bildet die App nicht nach.</p>
+      <div class="actions"><button class="btn primary" id="sim-full">Volle Prüfung starten</button></div></section>
     ${pastExams()}`);
+  const startB = (picked, label) => {
+    if (!picked.length) return;
+    const beMax = picked.reduce((a, t) => a + beOf(t), 0);
+    exam = { kind: "B", label, tasks: picked.map(t => t.id), beMax, limitMin: Math.round(beMax * MIN_PER_BE_B), started: Date.now(), answers: {}, finished: false, grading: false };
+    examRun();
+  };
+  const chosenB = () => { const c = $$("#sg-b input:checked").map(i => i.value); $("#sg-warn-b").hidden = c.length > 0; return c; };
+  const rnd = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  $("#sim-b-one").onclick = () => { const c = chosenB(); if (c.length) startB([rnd(iqbB.filter(t => c.includes(t.sachgebiet)))], "Teil B"); };
+  $("#sim-b-all").onclick = () => { const c = chosenB(); if (c.length) startB(c.map(sg => rnd(iqbB.filter(t => t.sachgebiet === sg))).filter(Boolean), "Teil B"); };
+  $("#sim-full").onclick = () => {
+    const a = pickA(SG.map(([id]) => id), iqb, 30);
+    const b = SG.map(([id]) => rnd(iqbB.filter(t => t.sachgebiet === id))).filter(Boolean);
+    const beA = a.reduce((s, t) => s + beOf(t), 0), beB = b.reduce((s, t) => s + beOf(t), 0);
+    exam = { kind: "full", label: "Volle Prüfung", tasks: [...a, ...b].map(t => t.id), beMax: beA + beB, limitMin: Math.min(EXAM.teilAMaxMinutes, Math.round(beA * MIN_PER_BE)) + Math.round(beB * MIN_PER_BE_B), started: Date.now(), answers: {}, finished: false, grading: false };
+    examRun();
+  };
   $$("[data-be]").forEach(b => b.onclick = () => {
     const target = +b.dataset.be;
-    const chosen = $$(".sg-pick input[value]:checked").map(i => i.value);
+    const chosen = $$("#sg-a input[value]:checked").map(i => i.value);
     $("#sg-warn").hidden = chosen.length > 0;
     if (!chosen.length) return;
-    const base = $("#sim-zus").checked ? iqbAll : iqb;
-    // abwechselnd aus den gewählten Sachgebieten ziehen, damit eine gemischte Simulation entsteht
-    const pools = chosen.map(sg => base.filter(t => t.sachgebiet === sg).sort(() => Math.random() - 0.5));
-    const pick = []; let s = 0, k = 0, stuck = 0;
-    while (s < target && stuck < pools.length) {
-      const pool = pools[k++ % pools.length];
-      const i = pool.findIndex(t => s + beOf(t) <= target + 2);
-      if (i < 0) { stuck++; continue; }
-      stuck = 0; pick.push(pool[i]); s += beOf(pool[i]); pool.splice(i, 1);
-    }
+    const pick = pickA(chosen, $("#sim-zus").checked ? iqbAll : iqb, target);
     if (!pick.length) return;
-    exam = { tasks: pick.map(t => t.id), beMax: s, limitMin: Math.min(EXAM.teilAMaxMinutes, Math.round(s * MIN_PER_BE)), started: Date.now(), answers: {}, finished: false, grading: false };
+    const s = pick.reduce((a, t) => a + beOf(t), 0);
+    exam = { kind: "A", label: "Teil A", tasks: pick.map(t => t.id), beMax: s, limitMin: Math.min(EXAM.teilAMaxMinutes, Math.round(s * MIN_PER_BE)), started: Date.now(), answers: {}, finished: false, grading: false };
     examRun();
   });
 }
 function pastExams() {
   const ex = S.state().exams.slice(-8).reverse();
   if (!ex.length) return "";
-  return `<section class="card"><h2>Bisherige Simulationen</h2><table class="tbl">${ex.map(e => `<tr><td>${fmtDate(e.started)}</td><td>${e.be}/${e.beMax} BE</td><td>${pct(e.be / e.beMax)}</td><td>${Math.round((e.finished - e.started) / 60000)} von ${e.limitMin} min</td></tr>`).join("")}</table></section>`;
+  return `<section class="card"><h2>Bisherige Simulationen</h2><table class="tbl">${ex.map(e => `<tr><td>${fmtDate(e.started)}</td><td>${esc(e.label || "Teil A")}</td><td>${e.be}/${e.beMax} BE</td><td>${pct(e.be / e.beMax)}</td><td>${Math.round((e.finished - e.started) / 60000)} von ${e.limitMin} min</td></tr>`).join("")}</table></section>`;
 }
 function examRun() {
   if (exam.grading) return examGrade();
   const tasks = exam.tasks.map(id => taskById[id]);
-  const v = render(`<div class="examtop"><b>Simulation Teil A · ${exam.beMax} BE</b><span id="clock" class="clock"></span><button class="btn small primary" id="ex-end">Abgeben</button></div>
-    <p class="muted small">Ohne Hilfsmittel. Rechne auf Papier. Notiere hier Endergebnisse und Rechenweg, oder mach am Ende ein Foto.</p>
-    <div id="exam-form">${tasks.map((t, i) => `<section class="card"><h2>Aufgabe ${i + 1}</h2>${t.intro ? `<div class="intro">${t.intro}</div>` : ""}${t.figure ? `<figure><img src="${t.figure.src}" alt="${esc(t.figure.alt)}"><figcaption>${esc(t.figure.credit)}</figcaption></figure>` : ""}
+  const kind = exam.kind || "A";
+  const hm = { A: "Ohne Hilfsmittel.", B: "Hilfsmittel: WTR, Formelsammlung, Merkhilfe.", full: `Teil A ohne Hilfsmittel (in der Prüfung Abgabe nach spätestens ${EXAM.teilAMaxMinutes} min), Teil B mit WTR, Formelsammlung und Merkhilfe.` }[kind];
+  const firstB = tasks.findIndex(t => t.teil === "B");
+  const v = render(`<div class="examtop"><b>Simulation ${esc(exam.label || "Teil A")} · ${exam.beMax} BE</b><span id="clock" class="clock"></span><button class="btn small primary" id="ex-end">Abgeben</button></div>
+    <p class="muted small">${hm} Rechne auf Papier. Notiere hier Endergebnisse und Rechenweg, oder mach am Ende ein Foto.</p>
+    <div id="exam-form">${tasks.map((t, i) => `${kind === "full" && i === 0 ? `<h2 class="exam-part">Teil A · ohne Hilfsmittel</h2>` : ""}${kind === "full" && i === firstB ? `<h2 class="exam-part">Teil B · mit WTR</h2>` : ""}<section class="card"><h2>Aufgabe ${i + 1}${t.teil === "B" ? ` · ${esc(SG_NAME[t.sachgebiet] || "")}` : ""}</h2>${t.intro ? `<div class="intro">${t.intro}</div>` : ""}${t.figure ? `<figure><img src="${t.figure.src}" alt="${esc(t.figure.alt)}"><figcaption>${esc(t.figure.credit)}</figcaption></figure>` : ""}
       ${t.parts.map(p => { const key = `e-${t.id}-${p.id}`.replace(/[^a-z0-9-]/gi, "_"); return `<div class="part"><div class="parthead"><b>${t.parts.length > 1 ? p.id + ")" : ""}</b><span class="badge">${p.be} BE</span></div><div class="prompt">${p.prompt}</div>${answerInput(p, key)}<label class="work">Rechenweg<textarea id="${key}-text" rows="3"></textarea></label></div>`; }).join("")}</section>`).join("")}</div>`);
   const form = $("#exam-form", v);
   const keys = tasks.flatMap(t => t.parts.map(p => `e-${t.id}-${p.id}`.replace(/[^a-z0-9-]/gi, "_")));
@@ -419,7 +456,7 @@ function examRun() {
     const m = Math.floor(Math.abs(left) / 60000), s = Math.floor((Math.abs(left) % 60000) / 1000);
     c.textContent = `${left < 0 ? "−" : ""}${m}:${String(s).padStart(2, "0")}`;
     c.classList.toggle("over", left < 0); c.classList.toggle("low", left > 0 && left < 5 * 60000);
-    if (left <= 0 && !exam.timeUp) { exam.timeUp = true; alert("Die Zeit ist um. In der Prüfung müsstest du Teil A jetzt abgeben."); }
+    if (left <= 0 && !exam.timeUp) { exam.timeUp = true; alert(kind === "A" ? "Die Zeit ist um. In der Prüfung müsstest du Teil A jetzt abgeben." : "Die Zeit ist um. In der Prüfung müsstest du jetzt abgeben."); }
   };
   stopTimer(); tick(); examTimer = setInterval(tick, 1000);
   $("#ex-end").onclick = () => { if (confirm("Simulation abgeben und auswerten?")) { exam.finished = Date.now(); exam.grading = true; stopTimer(); examGrade(); } };
@@ -446,7 +483,7 @@ function examGrade() {
 }
 function examSummary(items) {
   const be = items.reduce((s, i) => s + exam.scores[i.key], 0);
-  S.addExam({ started: exam.started, finished: exam.finished, limitMin: exam.limitMin, taskIds: exam.tasks, be, beMax: exam.beMax });
+  S.addExam({ label: exam.label || "Teil A", started: exam.started, finished: exam.finished, limitMin: exam.limitMin, taskIds: exam.tasks, be, beMax: exam.beMax });
   const p = be / exam.beMax;
   const np = notenpunkte(be, exam.beMax);
   $("#ex-sum").innerHTML = `<section class="card result"><h2>Ergebnis</h2><p class="big2">${be} / ${exam.beMax} BE · ${percentBW(be, exam.beMax)} %</p>
@@ -526,8 +563,8 @@ function sources() {
       <p class="note">Trotzdem enthält die App alle Bildungsplan-Themen: die Profil-Matrizen (BPE 19 WG, 20 TG, 21 AG/BTG/EG/SGG) und die Wahlgebiete (BPE 22). Diese Aufgaben tragen das Etikett <span class="badge fit-zus">Zusatz: nicht KM-Prüfungsstoff 2027</span>. Ob sie in den Lernplan kommen, stellst du in den Einstellungen ein. Standard: BPE 19 und 22 sind an, BPE 20 und 21 aus.</p></section>
     <section class="card"><h2>Dokumente</h2><ul>${src}<li><a href="https://www.iqb.hu-berlin.de/de/schule/aufgaben/sekii/abiturpruefungsaufgaben-mathematik/" target="_blank" rel="noopener">IQB: Abiturprüfungsaufgaben Mathematik</a></li></ul></section>
     <section class="card"><h2>Aufgaben in dieser Version</h2>
-      <table class="tbl"><tr><th></th><th>IQB</th><th>KI-Übung</th></tr>${[["analysis", "Analysis"], ["stochastik", "Stochastik"], ["linalg", "Lin. Algebra / Geometrie"]].map(([id, name]) => `<tr><td>${name}</td><td>${TASKS.filter(t => t.sachgebiet === id && t.origin === "iqb" && !t.zusatz).length}</td><td>${TASKS.filter(t => t.sachgebiet === id && t.origin === "ki" && !t.zusatz).length}</td></tr>`).join("")}<tr><td>Zusatz: Profil-Matrizen, Wahlgebiete</td><td>${TASKS.filter(t => t.zusatz && t.origin === "iqb").length}</td><td>${TASKS.filter(t => t.zusatz && t.origin === "ki").length}</td></tr></table>
-      <p>${n.iqb} echte IQB-Aufgaben (Teil A, erhöhtes Niveau, 2022–2025) und ${n.ki} KI-Übungen. Alle Lösungen sind mit sympy nachgerechnet (<code>tools/verify_tasks.py</code>). Aus dem IQB-Pool sind bisher nur Aufgaben ohne Abbildung übernommen. Bei AG/LA steht „(A1)“ für die IQB-Variante mit Matrizen und „(A2)“ für die Variante Analytische Geometrie.</p>
+      <table class="tbl"><tr><th></th><th>IQB Teil A</th><th>IQB Teil B</th><th>KI-Übung</th></tr>${[["analysis", "Analysis"], ["stochastik", "Stochastik"], ["linalg", "Lin. Algebra / Geometrie"]].map(([id, name]) => `<tr><td>${name}</td><td>${TASKS.filter(t => t.sachgebiet === id && t.origin === "iqb" && t.teil === "A" && !t.zusatz).length}</td><td>${TASKS.filter(t => t.sachgebiet === id && t.origin === "iqb" && t.teil === "B" && !t.zusatz).length}</td><td>${TASKS.filter(t => t.sachgebiet === id && t.origin === "ki" && !t.zusatz).length}</td></tr>`).join("")}<tr><td>Zusatz: Profil-Matrizen, Wahlgebiete</td><td>${TASKS.filter(t => t.zusatz && t.origin === "iqb" && t.teil === "A").length}</td><td>${TASKS.filter(t => t.zusatz && t.origin === "iqb" && t.teil === "B").length}</td><td>${TASKS.filter(t => t.zusatz && t.origin === "ki").length}</td></tr></table>
+      <p>${n.iqb} echte IQB-Aufgaben (Teil A und Teil B mit WTR, erhöhtes Niveau, 2022–2025) und ${n.ki} KI-Übungen. Alle Lösungen sind mit sympy nachgerechnet (<code>tools/verify_tasks.py</code>). Abbildungen sind aus den IQB-PDFs übernommen. Wo eine Teilaufgabe eine Zeichnung in der Abbildung verlangt, steht die Lösung nur als Beschreibung da. Teil-B-Aufgaben des IQB sind teils größer als in BW (Analysis 40 statt 30 BE). Bei AG/LA steht „(A1)“ für die IQB-Variante mit Matrizen und „(A2)“ für die Variante Analytische Geometrie.</p>
       <p><span class="badge ki">KI-Übung</span> = selbst erstellt, keine Abituraufgabe. <span class="badge iqb">IQB-Pool</span> = wörtlich aus dem IQB-PDF, Lösung = Erwartungshorizont. Tipps und Raster bei IQB-Aufgaben sind KI-ergänzt.</p>
       <p><span class="badge fit-no">passt NICHT zu BW</span> markiert IQB-Aufgaben mit Inhalten außerhalb des BW-Prüfungsstoffs, z. B. Hypothesentests, partielle Integration oder CAS.</p></section>
     <section class="card"><h2>Notenschlüssel (100 BE)</h2>

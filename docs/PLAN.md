@@ -105,10 +105,14 @@ Regeln:
    - BW-Abgleich: Ebenenscharen „passt teilweise“ (nicht ausdrücklich in BPE 16); Populations-/Produktionsmatrizen der A1-Variante nicht übernommen (nur gemeinsame Matrix-Inhalte prüfungsrelevant)
    - KI-Übungen zu allen Kompetenzen von BPE 7, 16, 17, 18 und M; Konfidenzintervalle (BPE 17.11) bewusst ausgelassen, weil der Bildungsplan kein Rechenverfahren festlegt
    - Simulation Teil A mit wählbaren Sachgebieten
-3. **Zusatzthemen** (dieser Stand)
+3. **Zusatzthemen** (erledigt)
    - IQB A1-Aufgaben mit Produktions-, Populations- und Übergangsmatrizen (2022, 2023, 2024), als Zusatz markiert
    - KI-Übungen: BPE 19 (Verflechtung, Matrizengleichung, Kosten), 20 (Abbildungen, Verkettung), 21 (Übergang, Population), 22 (Quotientenregel, partielle Integration, uneigentliche Integrale, Mittelwert, Folgen/Reihen, komplexe Zahlen, Splines, Hypothesentest, Leontief)
    - 22.g/22.h (Methoden, Geschichte) ohne Rechenaufgaben
-4. Teil B (WTR) für alle Sachgebiete, Aufgaben mit Abbildungen aus den Original-PDFs
+4. **Teil B (WTR)** (dieser Stand)
+   - IQB eA, WTR-Version: Analysis 2024/2 und 2024/3, Stochastik 2022/2, 2023/1, 2024/1, AG/LA A2 2024/1 und 2025, AG/LA A1 2022
+   - BW-Abgleich: Hypothesentest (2024 Sto 1, Aufgabe 2) und Übergangsmatrizen (2022 A1, Aufgabe 2) als nicht prüfungsrelevant markiert; Ebenenscharen „teilweise“; IQB Analysis Teil B hat 40 statt 30 BE
+   - Nachrechnung in `tools/verify_teilb.py`
+   - Simulation Teil B (190 min / 70 BE, nach BE hochgerechnet) und volle Prüfung Teil A + B
 5. Import deiner PDFs (Schulaufgaben, BW-Abiture): Felder aus dem PDF übernehmen und vor Aufnahme nachrechnen
 6. Volle Prüfungssimulation: 300 min, Teil A mit Wahl (2×A5 oder PLA) und hartem 110-min-Schnitt, Teil B 70 BE

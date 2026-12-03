@@ -132,6 +132,8 @@ def compute():
     R.update(compute_stochastik())
     R.update(compute_linalg())
     R.update(compute_zusatz())
+    from verify_teilb import compute_teilb
+    R.update(compute_teilb())
     return R
 
 

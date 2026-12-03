@@ -149,3 +149,4 @@ details.bperow summary::-webkit-details-marker { display: none; }
 .badge.fit-zus { color: #fff; background: #6b5bb5; }
 .form label.check { display: flex; flex-direction: row; align-items: center; gap: .5rem; font-weight: normal; }
 .form label.check input { width: auto; margin: 0; }
+.exam-part { margin: 18px 0 6px; font-size: 1.05rem; color: var(--muted); }

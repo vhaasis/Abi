@@ -93,7 +93,7 @@ require("fs").mkdirSync(OUT, { recursive: true });
 
     // Simulation kurz, nur Stochastik + Lineare Algebra
     await page.goto(B + "#/simulation");
-    await page.uncheck(".sg-pick input[value='analysis']");
+    await page.uncheck("#sg-a input[value='analysis']");
     await page.screenshot({ path: `${OUT}/${name}-4a-simstart.png`, fullPage: true });
     await page.click("button[data-be='10']");
     await page.waitForSelector("#clock");
@@ -105,6 +105,34 @@ require("fs").mkdirSync(OUT, { recursive: true });
     await page.waitForSelector("text=Notenpunkte");
     expect(true, `${name}: Simulation ausgewertet (${n} Teilaufgaben)`);
     await page.screenshot({ path: `${OUT}/${name}-5-auswertung.png`, fullPage: true });
+
+    // Teil B: Aufgabe mit Abbildung, Auto-Checks (Tupel, Term mit Parameter, Ebene)
+    await page.goto(B + "#/aufgabe/iqb-2024-eA-B-ana-3");
+    await page.waitForSelector(".katex");
+    expect((await page.textContent("h1")).includes("Teil B · Analysis 3"), `${name}: Titel IQB Teil B`);
+    expect(await page.locator("figure img").evaluate(img => img.complete && img.naturalWidth > 0), `${name}: Teil-B-Abbildung geladen`);
+    await page.fill("#p-2e-final", "k(e-2)(x+10)"); await page.click("#p-2e-submit");
+    expect((await page.textContent("#p-2e-fb")).includes("Endergebnis richtig"), `${name}: Teil B Term mit Parameter erkannt`);
+    await page.goto(B + "#/aufgabe/iqb-2024-eA-B-la-a2-1");
+    await page.waitForSelector(".katex");
+    await page.fill("#p-c-final", "8y + 6z = 24"); await page.click("#p-c-submit");
+    expect((await page.textContent("#p-c-fb")).includes("Endergebnis richtig"), `${name}: Teil B Ebene (x/y/z) erkannt`);
+    // Simulation Teil B (je eine Aufgabe pro Sachgebiet) und volle Prüfung
+    await page.goto(B + "#/simulation");
+    await page.click("#sim-b-all");
+    await page.waitForSelector("#clock");
+    const nB = await page.locator("#exam-form > section.card").count();
+    expect(nB === 3 && (await page.textContent(".examtop")).includes("Teil B"), `${name}: Simulation Teil B mit ${nB} Aufgaben`);
+    await page.click("#ex-end");
+    await page.waitForSelector("text=Auswertung");
+    await page.goto(B + "#/simulation/neu");
+    await page.click("#sim-full");
+    await page.waitForSelector("#clock");
+    const parts = await page.locator(".exam-part").allTextContents();
+    expect(parts.length === 2 && parts[0].includes("Teil A") && parts[1].includes("Teil B"), `${name}: volle Prüfung mit Teil A und Teil B`);
+    await page.screenshot({ path: `${OUT}/${name}-4b-vollpruefung.png` });
+    await page.click("#ex-end");
+    await page.waitForSelector("text=Auswertung");
 
     // Fortschritt & Plan
     await page.goto(B + "#/fortschritt");

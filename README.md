@@ -12,11 +12,15 @@ python3 -m http.server 8000   # dann http://localhost:8000 öffnen
 
 Es gibt keinen Build-Schritt. Zum Veröffentlichen genügt ein beliebiger statischer Hoster, zum Beispiel GitHub Pages.
 
-## Stand: Ausbaustufe 3 (Analysis, Stochastik, Lineare Algebra – Teil A, dazu Zusatzthemen)
+## Stand: Ausbaustufe 4 (Analysis, Stochastik, Lineare Algebra – Teil A und Teil B, dazu Zusatzthemen)
 
 - **Diagnosetest:** 20 Items aus allen drei Sachgebieten, automatisch ausgewertet, ergibt einen Startwert pro BPE
 - **Üben nach Thema:** Sachgebiet → BPE → Aufgabe, mit gestuften Tipps. Die Lösung lässt sich erst nach allen Tipps oder nach dem Abgeben ansehen.
-- **Prüfungssimulation Teil A:** Sachgebiete wählbar und gemischt, Timer im Prüfungstakt (110 min / 30 BE), Auswertung nach Raster in BE und Notenpunkte nach Lehrerfreund-Schlüssel
+- **Prüfungssimulation:**
+  - Teil A: Sachgebiete wählbar und gemischt, Timer im Prüfungstakt (110 min / 30 BE)
+  - Teil B (WTR): eine Aufgabe oder je eine pro Sachgebiet, Zeit nach BE hochgerechnet (190 min / 70 BE)
+  - volle Prüfung: Teil A und Teil B hintereinander
+  - Auswertung nach Raster in BE und Notenpunkte nach Lehrerfreund-Schlüssel
 - **Eingabe als Text oder Foto:**
   - Endergebnis wird automatisch geprüft
   - Selbstbewertung des Rechenwegs nach Raster
@@ -27,7 +31,9 @@ Es gibt keinen Build-Schritt. Zum Veröffentlichen genügt ein beliebiger statis
 
 ## Aufgaben und Quellen
 
-- 29 echte IQB-Aufgaben (Pool 2022–2025, Teil A, erhöhtes Niveau): 7 Analysis, 7 Stochastik, 11 AG/LA, 4 Zusatz (Produktions-, Populations- und Übergangsmatrizen). Aufgabentext und Erwartungshorizont sind wörtlich übernommen. Bisher nur Aufgaben ohne Abbildung (außer Analysis 2025 1.2).
+- 29 echte IQB-Aufgaben aus Teil A (Pool 2022–2025, erhöhtes Niveau): 7 Analysis, 7 Stochastik, 11 AG/LA, 4 Zusatz (Produktions-, Populations- und Übergangsmatrizen)
+- 8 echte IQB-Aufgaben aus Teil B (WTR-Version, 2022–2025): 2 Analysis, 3 Stochastik, 3 AG/LA. Abbildungen aus den Original-PDFs. Teile mit Hypothesentest oder Übergangsmatrizen sind als BW-Wahlgebiet bzw. BW-Profil markiert.
+- Aufgabentext und Erwartungshorizont sind wörtlich übernommen.
 - 49 KI-Übungen (15 Analysis, 8 Stochastik, 10 Lineare Algebra, 16 Zusatz), sichtbar als **KI-Übung** markiert
 - Automatische Prüfung auch für 3D-Punkte, Geraden (als Punktmenge), Ebenen (Koordinatenform bis auf Vielfaches) und Wertelisten wie Matrixeinträge
 - Jede Aufgabe speichert Quelle, Jahr, Teil, BPE, BE, Lösung und den BW-Abgleich.
