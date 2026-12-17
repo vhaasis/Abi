@@ -6,6 +6,12 @@ export interface SentimentResult {
   reason: string; // max. 15 Wörter, Deutsch
 }
 
+export interface RelatedItem {
+  title: string;
+  source: string;
+  link: string;
+}
+
 /** Eine News-Meldung – bewusst nur Metadaten, kein Artikeltext. */
 export interface NewsItem {
   id: string;
@@ -15,6 +21,7 @@ export interface NewsItem {
   publishedAt: string; // ISO
   link: string;
   alsoIn: string[]; // weitere Quellen mit derselben Story
+  related: RelatedItem[]; // zusammengeführte Meldungen zum selben Ereignis
   sentiment: SentimentResult | null; // null = (noch) nicht bewertet
 }
 

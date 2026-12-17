@@ -37,8 +37,9 @@ RSS-Feeds ──► Relevanz-Filter ──► Duplikate entfernen ──► Sent
 1. **Feeds laden** (`lib/fetchFeeds.ts`): alle aktiven Feeds parallel, 8 s Timeout je Feed. Fällt ein Feed aus, laufen die anderen weiter; die UI zeigt einen Hinweis.
 2. **Nur Metadaten**: Überschrift, Teaser (max. 2 Sätze / 220 Zeichen), Quelle, Zeitstempel, Link. Es werden keine Artikel gescrapt.
 3. **Relevanz-Filter** (`lib/keywords.ts`): Gold/XAU/Edelmetalle, Fed/Zinsen, USD/DXY, CPI/PCE, NFP/Arbeitsmarkt, Renditen, Notenbanken, Geopolitik, ETFs.
-4. **Duplikate** (`lib/dedupe.ts`): gleicher Link oder sehr ähnliche Überschrift (Wort-Überlappung ≥ 60 %). Die älteste Meldung bleibt, weitere Quellen werden als „+ Quelle“ angezeigt.
+4. **Duplikate, Stufe 1** (`lib/dedupe.ts`, ohne KI): gleicher Link oder sehr ähnliche Überschrift (Wort-Überlappung ≥ 60 %). Das spart Token, bevor Claude gefragt wird.
 5. **Sentiment** (`lib/sentiment.ts`): neue Meldungen gehen gebündelt (bis 20 pro Aufruf) an `claude-haiku-5-5` mit einem System-Prompt zu den Gold-Treibern. Die Antwort ist per Structured Outputs garantiert JSON (`sentiment`, `confidence`, `reason`). Ergebnisse werden in `data/sentiment-cache.json` gespeichert – dieselbe Meldung geht nie zweimal an die API.
+   **Duplikate, Stufe 2:** Im selben Aufruf sieht Claude zusätzlich die bereits bekannten Überschriften der letzten 24 h (max. 40, nur Titel) und meldet per `duplicate_of`, wenn eine neue Meldung über dasselbe konkrete Ereignis berichtet – auch bei völlig anderem Titel (z. B. „US initial claims 181K vs 195K estimate“ und „US weekly jobless claims lowest in 57 years“). Diese Meldungen werden zu einer Karte zusammengeführt; sichtbar bleibt die älteste, die anderen stehen unter „Auch berichtet“ (Tippen auf „3 Berichte“). Die Zuordnungen liegen in `data/duplicates.json`; zusammengeführte Meldungen zählen in der 24-h-Zusammenfassung nur einmal.
 6. **Drosselung**: Feeds werden serverseitig höchstens alle 2 Minuten neu geladen (manueller Refresh: alle 20 s). Die UI aktualisiert sich alle 5 Minuten selbst.
 7. **Fehler**: API-Limit (429) → 60 s Pause, Meldungen bleiben unbewertet und werden beim nächsten Refresh nachgeholt. Ungültiger Key / API nicht erreichbar → Hinweis, App bleibt nutzbar.
 
@@ -65,7 +66,7 @@ Suchbegriffe für den Relevanz-Filter stehen in [`lib/keywords.ts`](lib/keywords
 
 ## Kosten
 
-Claude Haiku 5.5 kostet $0.10 pro 1 Mio. Input- und $0.50 pro 1 Mio. Output-Token. Ein Batch mit 20 Meldungen liegt grob bei 1.5k Input- und 1–2k Output-Token, also deutlich unter 0,1 Cent. Durch den Cache werden nur neue Meldungen bewertet.
+Claude Haiku 5.5 kostet $0.10 pro 1 Mio. Input- und $0.50 pro 1 Mio. Output-Token. Ein Batch mit 20 Meldungen liegt grob bei 2–3k Input- (inkl. bekannter Überschriften für den Duplikat-Abgleich) und 1–2k Output-Token, also deutlich unter 0,1 Cent. Durch den Cache werden nur neue Meldungen bewertet.
 
 ## Struktur
 

@@ -1,5 +1,5 @@
 import { readJson, writeJson } from "./cache";
-import { dedupe } from "./dedupe";
+import { dedupe, mergeDuplicates } from "./dedupe";
 import { FEED_FORCE_MIN_INTERVAL_MS, FEED_MIN_INTERVAL_MS, MAX_AGE_MS } from "./feeds.config";
 import { fetchAllFeeds } from "./fetchFeeds";
 import { applySentiment } from "./sentiment";
@@ -23,13 +23,20 @@ async function run(): Promise<NewsResponse> {
   const cutoff = Date.now() - MAX_AGE_MS;
   const merged = new Map<string, NewsItem>();
   for (const it of stored) if (Date.parse(it.publishedAt) >= cutoff) merged.set(it.id, it);
-  for (const it of fresh) merged.set(it.id, { ...it, alsoIn: merged.get(it.id)?.alsoIn ?? [] });
+  for (const it of fresh) {
+    const prev = merged.get(it.id);
+    merged.set(it.id, { ...it, alsoIn: prev?.alsoIn ?? [], related: prev?.related ?? [] });
+  }
 
   const unique = dedupe([...merged.values()]);
-  const { items, state, message } = await applySentiment(unique);
-  items.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  const { items: rated, duplicates, state, message } = await applySentiment(unique);
 
-  await writeJson(STORE_FILE, items).catch((e) => console.warn("[news] Speichern fehlgeschlagen:", e));
+  // Gespeichert wird vor dem KI-Zusammenführen, damit Duplikate beim nächsten Lauf
+  // wieder korrekt einer Gruppe zugeordnet werden können.
+  await writeJson(STORE_FILE, rated).catch((e) => console.warn("[news] Speichern fehlgeschlagen:", e));
+
+  const items = mergeDuplicates(rated, duplicates);
+  items.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 
   return {
     items,

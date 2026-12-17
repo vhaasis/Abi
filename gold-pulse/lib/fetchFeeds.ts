@@ -35,6 +35,7 @@ async function fetchFeed(feed: FeedConfig): Promise<NewsItem[]> {
       publishedAt: date.toISOString(),
       link,
       alsoIn: [],
+      related: [],
       sentiment: null,
     });
   }
